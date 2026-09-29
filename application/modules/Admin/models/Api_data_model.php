@@ -146,8 +146,271 @@ class Api_data_model extends CI_Model{
 		
         return $res;
 	}
-	
+	function calculateConnectedTanks($S)
+	{
+		$C = [
+			'p1'   => 28996.450910208,
+			'p2'   => 33196.915299972,
+			'p3'   => 32259.967479936,
+			'pits' => 94453.333690116,
+			'q1'   => 19510.307301888,
+			'q2'   => 18472.778042757,
+			'q3'   => 18738.673232256,
+			'maxS' => 217772.832479270
+		];
+
+		$eps = 0.5; // litres
+
+		// Validate input
+		if (!is_numeric($S) || $S < 0) {
+			return [
+				'status' => 'SENSOR_FAULT'
+			];
+		}
+
+		// Below minimum level
+		if ($S < ($C['p3'] - $eps)) {
+			return [
+				'status' => 'LOW_LEVEL_UNVERIFIED',
+				'tank3InputLitres' => $S
+			];
+		}
+
+		// Limit to maximum
+		$calculationS = min($S, $C['maxS']);
+
+		// Height above Tank-3 pit
+		$x = ($calculationS - $C['p3']) / $C['q3'];
+
+		// Tank calculations
+		$tank1TotalLitres = $C['p1'] + ($C['q1'] * ($x + 1.0));
+		$tank2TotalLitres = $C['p2'] + ($C['q2'] * ($x + 1.1));
+		$tank3TotalLitres = $calculationS;
+
+		// Combined
+		$combinedTotal = $tank1TotalLitres + $tank2TotalLitres + $tank3TotalLitres;
+
+		// Status
+		$status = 'RELIABLE';
+
+		if ($S > ($C['maxS'] + $eps)) {
+			$status = 'ABOVE_MAX';
+		} elseif (abs($S - $C['maxS']) <= $eps) {
+			$status = 'MAXIMUM';
+		} elseif (abs($S - $C['p3']) <= $eps) {
+			$status = 'ESTIMATED';
+		}
+
+		return [
+			'status'                  => $status,
+			'tank3InputLitres'        => $S,
+			'heightAboveTank3PitFt'   => $x,
+			'tank1TotalLitres'        => round($tank1TotalLitres, 2),
+			'tank2TotalLitres'        => round($tank2TotalLitres, 2),
+			'tank3TotalLitres'        => round($tank3TotalLitres, 2),
+			'combinedTotalLitres'     => round($combinedTotal, 2),
+			'combinedUsableLitres'    => round(max(0, $combinedTotal - $C['pits']), 2)
+		];
+		// totaluseble capacity=
+		// filled=total useble water/total useble capacity
+	}
+	function get_hardwares_device_data_waterlevelmeter_oberoi(){
+		$result = Modules::run('DeviceData/getOberoiLiveData');
+
+$waterTankMap = [
+    
+    'Domestic Tank-A' => [
+        'dashboard_name' => 'Tower A Roof(Domestic)',
+        'capacity'       => 148000,
+		'multiplier'       => 1,
+    ],
+    'Domestic Tank-B' => [
+        'dashboard_name' => 'Tower B Roof(Domestic)',
+        'capacity'       => 148000,
+		'multiplier'       => 1,
+    ],
+    'Domestic Tank-C' => [
+        'dashboard_name' => 'Tower C Roof(Domestic)',
+        'capacity'       => 148000,
+		'multiplier'       => 1,
+    ],
+];
+
+foreach ($result as $row) {
+
+    if (isset($waterTankMap[$row->LocationName])) {
+
+        $capacity = $waterTankMap[$row->LocationName]['capacity']; // Litres
+$m = $waterTankMap[$row->LocationName]['multiplier']; // Litres
+        $output[] = [
+            'meter'                  => $waterTankMap[$row->LocationName]['dashboard_name'],
+            'capacity'               => round($capacity / 1000, 2),                 // KL
+            'currentlevel'           => round($row->Consumption*$m / 1000, 2),         // KL
+            'filledpercent'          => round(($row->Consumption*$m / $capacity) * 100, 2),
+            'filledpercent_1'        => round(($row->Consumption*$m / $capacity) * 100),
+            'combinedTotalLitres'    => 'NA',
+            'combinedUsableLitres'   => 'NA',
+            'combinedUsableCapacity' => 'NA'
+        ];
+    }
+}
+return $output;
+// echo json_encode($output, JSON_PRETTY_PRINT);
+
+	}
+	function get_hardwares_device_data_waterlevelmeter_oberoi1(){
+		$result = Modules::run('DeviceData/getOberoiLiveData');
+
+$waterTankMap = [
+    'Fire Water Sump' => [
+        'dashboard_name' => 'Fire Sump',
+        'capacity'       => 334000,
+		'multiplier'       => 1.57,
+
+    ],
+    'Dom. Water Sump' => [
+        'dashboard_name' => 'Domestic Sump',
+        'capacity'       => 521000,
+		'multiplier'       => 2.75,
+    ],
+    
+];
+
+foreach ($result as $row) {
+
+    if (isset($waterTankMap[$row->LocationName])) {
+
+        $capacity = $waterTankMap[$row->LocationName]['capacity']; // Litres
+		$m = $waterTankMap[$row->LocationName]['multiplier']; // Litres
+
+        $output[] = [
+            'meter'                  => $waterTankMap[$row->LocationName]['dashboard_name'],
+            'capacity'               => round($capacity / 1000, 2),                 // KL
+            'currentlevel'           => round($row->Consumption*$m / 1000, 2),         // KL
+            'filledpercent'          => round(($row->Consumption*$m / $capacity) * 100, 2),
+            'filledpercent_1'        => round(($row->Consumption*$m / $capacity) * 100),
+            'combinedTotalLitres'    => 'NA',
+            'combinedUsableLitres'   => 'NA',
+            'combinedUsableCapacity' => 'NA'
+        ];
+    }
+}
+return $output;
+// echo json_encode($output, JSON_PRETTY_PRINT);
+
+	}
 	function get_hardwares_device_data_waterlevelmeter($data)
+		{
+			$stationId    = $data['station_id'];
+			$tableName    = $this->get_table_name_live($stationId);
+			$dashboardName = $data['dashboard_name'];
+			$utilityName   = $data['UtilityName'];
+			$locationName  = $data['LocationName'];
+			$capacity      = (float) $data['capacity'];
+			$multiplier    = (float) $data['multiplier'];
+
+			$capacityKl = round($capacity / 1000);
+
+			$resdata = [
+				'meter' => $dashboardName,
+				'capacity' => $capacityKl,
+				'currentlevel' => 'NA',
+				'filledpercent' => 'NA',
+				'filledpercent_1' => 'NA',
+				'combinedTotalLitres'=>"NA",
+				'combinedUsableLitres'=>"NA",
+				'combinedUsableCapacity'=>"NA",
+				'combinedTotalCapacity'=>"NA",
+
+			];
+
+			if (empty($tableName)) {
+				return $resdata;
+			}
+				if($locationName=='Dom. Water Sump'){
+					$this->db->select(
+							'CurReading',
+							false
+						);
+						$this->db->from($tableName);
+						$this->db->where('StationId', $stationId);
+						$this->db->where('UtilityName', $utilityName);
+						$this->db->where('LocationName', $locationName);
+						$this->db->order_by('TxnDate', 'DESC');
+						$this->db->order_by('TxnTime', 'DESC');
+						$this->db->limit(1);
+
+						$row = $this->db->get()->row_array();
+//  echo "ll:".$this->db->last_query();  
+						$waterlevel = !empty($row['CurReading']) ? (float) $row['CurReading'] : 0;
+						$result_data = $this->calculateConnectedTanks($waterlevel);
+// echo json_encode($result_data);die();
+						if (isset($result_data['combinedTotalLitres'])) {
+
+							$resdata['combinedTotalLitres'] =
+								round($result_data['combinedTotalLitres'] / 1000, 2);
+
+							$resdata['combinedUsableLitres'] =
+								round($result_data['combinedUsableLitres'] / 1000, 2);
+
+							$resdata['filledpercent'] =
+								round(($resdata['combinedUsableLitres'] / 601.38) * 100, 2);
+
+							$resdata['filledpercent_1'] =
+								round(($resdata['combinedUsableLitres'] / 601.38) * 100);
+							$resdata['combinedUsableCapacity'] =601.38;
+							$resdata['combinedTotalCapacity'] =695.82;
+
+						} else {
+
+							$resdata['combinedTotalLitres'] = 'NA';
+							$resdata['combinedUsableLitres'] = 'NA';
+							$resdata['filledpercent'] = 'NA';
+							$resdata['filledpercent_1'] = 'NA';
+						}
+
+
+				}else{
+
+					$this->db->select(
+							'ROUND((CurReading * ' . $this->db->escape($multiplier) . ') / 1000, 2) AS CurReading',
+							false
+						);
+						$this->db->from($tableName);
+						$this->db->where('StationId', $stationId);
+						$this->db->where('UtilityName', $utilityName);
+						$this->db->where('LocationName', $locationName);
+						$this->db->order_by('TxnDate', 'DESC');
+						$this->db->order_by('TxnTime', 'DESC');
+						$this->db->limit(1);
+
+						$row = $this->db->get()->row_array();
+
+						$waterlevel = !empty($row['CurReading']) ? (float) $row['CurReading'] : 0;
+						if($locationName=='Fire Water Sump' && $waterlevel>334){
+							$waterlevel=327;
+						}else{
+							$waterlevel=$waterlevel;
+						}
+
+						$resdata['currentlevel'] = $waterlevel;
+
+						if ($capacityKl > 0) {
+							$percent = ($waterlevel / $capacityKl) * 100;
+
+							$resdata['filledpercent'] = round($percent, 2);
+							$resdata['filledpercent_1'] = round($percent);
+						} else {
+							$resdata['filledpercent'] = 0;
+							$resdata['filledpercent_1'] = 0;
+						}
+				}
+			
+
+			return $resdata;
+		}
+	
+	function get_hardwares_device_data_waterlevelmeter_bkp($data)
 {
     $station_id    = $data['station_id'];
     $table_name    = $this->get_table_name_live($station_id);
@@ -196,7 +459,7 @@ function get_hardwares_device_data_borewell($data)
     $todayDate  = date('Y-m-d');
     $yesterDay  = date('Y-m-d', strtotime('-1 days'));
     $firstDay   = date('Y-m-01', strtotime($todayDate));
-    $tableName  = $this->get_table_name($stationId);
+    $tableName  = $this->get_table_name(2552);
 
     $result = array(
         'meter'                => $dashboardName,
@@ -424,7 +687,179 @@ function get_borewell_running_seconds($tableName, $utilityName, $reportDate, $li
 		return $dtF->diff($dtT)->format('%a days, %h hours, %i minutes');
 	}
 	
-	
+	function check_water_consumption($lineconnected, $utilityName, $reportDate, $LocationName)
+	{
+		return $this->db
+			->select('report_date, consumption')
+			->from('water_meter_consumption_report_tbl')
+			->where('utility_name', $utilityName)
+			->where('line_connected', $lineconnected)
+			->where('location_name', $LocationName)
+			->where('report_date', $reportDate)
+			->limit(1)
+			->get()
+			->row_array();
+	}
+	function check_water_consumption_bulk($lineconnected, $utilityName, $fromDate, $toDate, $LocationName)
+	{
+		$rows = $this->db
+			->select('report_date, consumption')
+			->from('water_meter_consumption_report_tbl')
+			->where('utility_name', $utilityName)
+			->where('line_connected', $lineconnected)
+			->where('location_name', $LocationName)
+			->where('report_date >=', $fromDate)
+			->where('report_date <=', $toDate)
+			->get()
+			->result_array();
+
+		$data = [];
+
+		foreach ($rows as $row) {
+			$data[$row['report_date']] = (float) $row['consumption'];
+		}
+
+		return $data;
+	}
+	function get_water_consumption_by_dates($tableName, $lineconnected, $utilityName, $LocationName, $dates, $fromtime = null, $totime = null)
+	{
+		if (empty($dates)) {
+			return [];
+		}
+
+		$this->db
+			->select('TxnDate, ROUND(SUM(Consumption) / 1000, 2) AS cons', false)
+			->from($tableName)
+			->where('UtilityName', $utilityName)
+			->where('LineConnected', $lineconnected)
+			->where('LocationName', $LocationName)
+			->where_in('TxnDate', $dates)
+			->group_by('TxnDate');
+
+		if (!empty($fromtime) && !empty($totime)) {
+			$this->db->where('TxnTime >=', $fromtime);
+			$this->db->where('TxnTime <=', $totime);
+		}
+
+		$rows = $this->db->get()->result_array();
+
+		$data = [];
+
+		foreach ($rows as $row) {
+			$data[$row['TxnDate']] = (float) $row['cons'];
+		}
+
+		return $data;
+	}
+	function get_hardwares_device_data_flowmeter_report($data, $fromdate, $todate, $fromtime, $totime)
+	{
+		$stationId     = $data['station_id'];
+		$lineconnected = $data['LineConnected'];
+		$utilityName   = $data['UtilityName'];
+		$locationName  = $data['LocationName'];
+		$dashboardName = $data['dashboard_name'];
+		$tableName     = $this->get_table_name($stationId);
+
+		$dates = [];
+		for ($date = strtotime($fromdate); $date <= strtotime($todate); $date += 86400) {
+			$dates[] = date('Y-m-d', $date);
+		}
+
+		$useReport = ($fromtime == 'NA' || $fromtime == 'Select FromTime');
+		$multiplier = ($locationName == 'Tpi' || $locationName == 'A4 Building') ? 10 : 1;
+
+		$reportData = $useReport
+			? $this->check_water_consumption_bulk($lineconnected, $utilityName, $fromdate, $todate, $locationName)
+			: [];
+
+		$missingDates = [];
+
+		foreach ($dates as $date) {
+			if (!$useReport || !isset($reportData[$date])) {
+				$missingDates[] = $date;
+			}
+		}
+
+		$mainData = $this->get_water_consumption_by_dates(
+			$tableName,
+			$lineconnected,
+			$utilityName,
+			$locationName,
+			$missingDates,
+			(!$useReport ? $fromtime : null),
+			(!$useReport ? $totime : null)
+		);
+
+		$resdata = [
+			'consolidate' => [],
+			'summery' => []
+		];
+
+		$values = [];
+		$total = 0;
+		$today = date('Y-m-d');
+
+		foreach ($dates as $index => $date) {
+			$rawConsumption = $reportData[$date] ?? ($mainData[$date] ?? 0);
+			$consumption = $rawConsumption * $multiplier;
+
+			$resdata['consolidate'][] = [
+				'meter' => $dashboardName,
+				'consumption' => (float) $consumption,
+				'date' => $date,
+				'sno' => $index + 1
+			];
+
+			if ($useReport && !isset($reportData[$date]) && $date < $today) {
+				$this->insert_water_consumption_report(
+					$utilityName,
+					$lineconnected,
+					$locationName,
+					$date,
+					$rawConsumption
+				);
+			}
+
+			$values[$date] = $consumption;
+			$total += $consumption;
+		}
+
+		$minValue = !empty($values) ? min($values) : 0;
+		$maxValue = !empty($values) ? max($values) : 0;
+
+		$minDate = array_search($minValue, $values);
+		$maxDate = array_search($maxValue, $values);
+
+		$totalDays = count($dates);
+
+		$resdata['summery'] = [
+			'meter' => $dashboardName,
+			'totalconsumption' => round($total, 2),
+			'avgperday' => $totalDays > 0 ? round($total / $totalDays, 2) : 0,
+			'totaldays' => $totalDays,
+			'min' => round($minValue, 2),
+			'max' => round($maxValue, 2),
+			'mindate' => $minDate ? $minDate . "/" . date('l', strtotime($minDate)) : '',
+			'maxdate' => $maxDate ? $maxDate . "/" . date('l', strtotime($maxDate)) : ''
+		];
+
+		return $resdata;
+	}
+	function insert_water_consumption_report($utilityName, $lineconnected, $locationName, $date, $consumption)
+		{
+			$now = date('Y-m-d H:i:s');
+
+			$this->db->insert('water_meter_consumption_report_tbl', [
+				'utility_name' => $utilityName,
+				'line_connected' => $lineconnected,
+				'location_name' => $locationName,
+				'report_date' => $date,
+				'created_date' => $now,
+				'updated_date' => $now,
+				'consumption' => $consumption,
+				'multiplier' => 1
+			]);
+		}
 	function get_hardwares_device_data_flowmeter($data){
 		//print_r($data);die();
 		$station_id=$data['station_id'];
@@ -4940,6 +5375,113 @@ function get_hardwares_device_data_energy_meters($data,$data2){
 		return $resdata;
 
 	}
+	function check_water_level_data($utilityName, $locationName, $date)
+{
+    return $this->get_water_level_report_row(
+        'water_level_report_tbl',
+        $utilityName,
+        $locationName,
+        $date
+    );
+}
+
+function check_water_level_data_mum($utilityName, $locationName, $date)
+{
+    return $this->get_water_level_report_row(
+        'water_level_report_tbl_mumbai',
+        $utilityName,
+        $locationName,
+        $date
+    );
+}
+
+private function get_water_level_report_row($tableName, $utilityName, $locationName, $date)
+{
+    return $this->db
+        ->select('*')
+        ->from($tableName)
+        ->where('location_name', $locationName)
+        ->where('utility_name', $utilityName)
+        ->where('report_date', $date)
+        ->limit(1)
+        ->get()
+        ->result_array();
+}
+function get_hardwares_device_data_waterlevelmeter_mum_report($data, $fromdate, $todate)
+{
+    $stationId    = $data['station_id'];
+    $utilityName  = $data['UtilityName'];
+    $dashboardName = $data['dashboard_name'];
+
+    $tableName     = $this->get_table_name($stationId);
+    $tableNameLive = $this->get_table_name_live($stationId);
+
+    $dates = [];
+    for ($date = strtotime($fromdate); $date <= strtotime($todate); $date += 86400) {
+        $dates[] = date('Y-m-d', $date);
+    }
+
+    $meterList = $this->get_meters_name1($tableName);
+    $resdata = [];
+
+    foreach ($meterList as $index => $meter) {
+        $locationName = $meter['LocationName'];
+        $multiplier   = (float) $meter['multiplier'];
+        $waterData    = [];
+
+        foreach ($dates as $date) {
+            $check = $this->check_water_level_data_mum($utilityName, $locationName, $date);
+
+            if (!empty($check)) {
+                $savedData = unserialize($check[0]['water_level_data']);
+
+                if (is_array($savedData)) {
+                    $waterData = array_merge($waterData, $savedData);
+                }
+
+                continue;
+            }
+
+            $sourceTable = ($date >= date('Y-m-d')) ? $tableNameLive : $tableName;
+
+            $this->db->select(
+                'ROUND((CurReading * ' . $this->db->escape($multiplier) . ') / 1000, 2) AS level',
+                false
+            );
+            $this->db->select("CONCAT(TxnDate, ' ', TxnTime) AS time", false);
+            $this->db->from($sourceTable);
+            $this->db->where('TxnDate', $date);
+            $this->db->where('StationId', $stationId);
+            $this->db->where('UtilityName', $utilityName);
+            $this->db->where('LocationName', $locationName);
+            $this->db->order_by('TxnDate', 'ASC');
+            $this->db->order_by('TxnTime', 'ASC');
+
+            $datawaterlevel = $this->db->get()->result();
+
+            $waterData = array_merge($waterData, $datawaterlevel);
+
+            if ($date < date('Y-m-d')) {
+                $this->db->insert('water_level_report_tbl_mumbai', [
+                    'utility_name'      => $utilityName,
+                    'location_name'     => $locationName,
+                    'report_date'       => $date,
+                    'created_date'      => date('Y-m-d H:i:s'),
+                    'updated_date'      => date('Y-m-d H:i:s'),
+                    'water_level_data'  => serialize($datawaterlevel),
+                    'meter_name'        => $dashboardName
+                ]);
+            }
+        }
+
+        $resdata[$index] = [
+            'meter' => $locationName,
+            'leveldata' => $waterData
+        ];
+    }
+
+    return $resdata;
+}
 	function get_hardwares_device_data_waterlevelmeter_report($data,$fromdate,$todate,$fromtime,$totime){
 		$station_id=$data['station_id'];
 		$hardware_name=$data['api_name'];
@@ -5086,7 +5628,7 @@ function get_hardwares_device_data_energy_meters($data,$data2){
 		// echo $this->db->last_query();exit;
         return $res;
     }
-   function get_hardwares_device_data_waterlevelmeter_mum_report($data,$fromdate,$todate){
+   function get_hardwares_device_data_waterlevelmeter_mum_report_bkp($data,$fromdate,$todate){
 	// echo json_encode($data);die();
 	$station_id=$data['station_id'];
 		$hardware_name=$data['api_name'];
@@ -5134,23 +5676,23 @@ function get_hardwares_device_data_energy_meters($data,$data2){
 					//$resdata['meter']=$dashboardName;
 					//$resdata['leveldata']=$datawaterlevel;
 				}else{
-					//$querywaterlevel="SELECT round(`CurReading`/1000,2) as level,concat(`TxnDate`,' ',`TxnTime`)as time FROM $table_name WHERE TxnDate = '".$datesarray[$t]."' AND `StationId`='".$station_id."' AND `UtilityName`='".$utilityName."' AND `LocationName`='".$meters['LocationName']."' ORDER BY TxnDate ASC,TxnTime ASC";
-					//$datawaterlevel = $this->db->query($querywaterlevel)->result();
-					//$water_data=array_merge($water_data,$array());
-					// $resdata['meter']=$dashboardName;
-					// $resdata['leveldata']=$datawaterlevel;
-					// $water_level_array=array(
-					// 	'utility_name'=>$utilityName,
-					// 	'location_name'=>$meters['LocationName'],							
-					// 	'report_date'=>$datesarray[$t],
-					// 	'created_date'=>date('Y-m-d H:i:s'),
-					// 	'updated_date'=>date('Y-m-d H:i:s'),
-					// 	'water_level_data'=>serialize($datawaterlevel),
-					// 	'meter_name'=>$dashboardName              
-					// );
-					// echo json_encode($water_level_array);die();
-					//$this->db->insert('water_level_report_tbl_mumbai', $water_level_array);
-					// echo  $this->db->last_query();die();
+					$querywaterlevel="SELECT round(`CurReading`/1000,2) as level,concat(`TxnDate`,' ',`TxnTime`)as time FROM $table_name WHERE TxnDate = '".$datesarray[$t]."' AND `StationId`='".$station_id."' AND `UtilityName`='".$utilityName."' AND `LocationName`='".$meters['LocationName']."' ORDER BY TxnDate ASC,TxnTime ASC";
+					$datawaterlevel = $this->db->query($querywaterlevel)->result();
+					$water_data=array_merge($water_data,$array());
+					$resdata['meter']=$dashboardName;
+					$resdata['leveldata']=$datawaterlevel;
+					$water_level_array=array(
+						'utility_name'=>$utilityName,
+						'location_name'=>$meters['LocationName'],							
+						'report_date'=>$datesarray[$t],
+						'created_date'=>date('Y-m-d H:i:s'),
+						'updated_date'=>date('Y-m-d H:i:s'),
+						'water_level_data'=>serialize($datawaterlevel),
+						'meter_name'=>$dashboardName              
+					);
+					//echo json_encode($water_level_array);die();
+					$this->db->insert('water_level_report_tbl_mumbai', $water_level_array);
+					//echo  $this->db->last_query();die();
 				}
 			}
 			 
@@ -5459,6 +6001,186 @@ function get_hardwares_device_data_energy_meters($data,$data2){
 		return $resdata;
 		
 	}
+	function get_hardwares_device_data_firepump_opt($data)
+{
+    $station_id = $data['station_id'];
+    $table_live = $this->get_table_name_live($station_id);
+    $table = $this->get_table_name($station_id);
+
+    $today = date('Y-m-d');
+    $yesterday = date('Y-m-d', strtotime('-1 day'));
+    $firstday = date('Y-m-01');
+    $week_start = date('Y-m-d', strtotime('-7 days'));
+
+    $result = [];
+
+    // 🔧 Pump Configuration (NO REPEATED CODE)
+    $pumps = [
+        [
+            'name' => 'Jockey Pump',
+            'run_line' => 'J_Pump Auto RHT',
+            'status_line' => 'Jockey Pump On',
+            'switch_line' => 'Jockey Pump Auto'
+        ],
+        [
+            'name' => 'Main Pump',
+            'run_line' => 'Main Pump RHT',
+            'status_line' => 'Main Pump On',
+            'switch_line' => 'Auto Mode'
+        ],
+        [
+            'name' => 'Diesel Pump',
+            'run_line' => 'DG On RHT',
+            'status_line' => 'DG ON',
+            'switch_line' => 'DG Auto'
+        ]
+    ];
+
+    $i = 0;
+
+    foreach ($pumps as $pump) {
+
+        // ✅ 1. Latest Status (Single Query)
+        $status_sql = "
+            SELECT 
+                MAX(CASE WHEN LineConnected='{$pump['status_line']}' THEN CurReading END) as run_status,
+                MAX(CASE WHEN LineConnected='{$pump['switch_line']}' THEN CurReading END) as switch_status
+            FROM $table_live
+            WHERE UtilityName='Old Fire Pump'
+                AND MeterSerial='0071'
+                AND StationId='$station_id'
+            ORDER BY TxnTime DESC
+            LIMIT 1
+        ";
+
+        $status = $this->db->query($status_sql)->row_array();
+
+        // ✅ 2. Running Hours (ALL IN ONE QUERY)
+        $hours_sql = "
+            SELECT 
+                SUM(CASE WHEN TxnDate='$today' THEN Consumption ELSE 0 END) as today_run,
+                SUM(CASE WHEN TxnDate='$yesterday' THEN Consumption ELSE 0 END) as yesterday_run,
+                SUM(CASE WHEN TxnDate BETWEEN '$week_start' AND '$today' THEN Consumption ELSE 0 END) as week_run,
+                SUM(CASE WHEN TxnDate BETWEEN '$firstday' AND '$today' THEN Consumption ELSE 0 END) as month_run
+            FROM $table
+            WHERE UtilityName='Old Fire Pump'
+                AND LineConnected='{$pump['run_line']}'
+                AND MeterSerial='0071'
+                AND StationId='$station_id'
+        ";
+
+        $hours = $this->db->query($hours_sql)->row_array();
+
+        // ✅ Prepare Output
+        $result['run_data'][$i]['meter'] = $pump['name'];
+
+        // Running status
+        if (is_null($status['run_status'])) {
+            $result['run_data'][$i]['datar'] = "OFFLINE";
+        } else {
+            $result['run_data'][$i]['datar'] = "ONLINE";
+            $result['run_data'][$i]['running_status'] = ($status['run_status'] > 0);
+        }
+
+        // Switch status
+        if (is_null($status['switch_status'])) {
+            $result['run_data'][$i]['datas'] = "OFFLINE";
+        } else {
+            $result['run_data'][$i]['datas'] = "ONLINE";
+            $result['run_data'][$i]['switch_status'] = ($status['switch_status'] == 1);
+        }
+
+        // Running hours
+        $result['run_data'][$i]['today_running_hours'] =
+            $this->secondsToTime($hours['today_run'] * 60);
+
+        $result['run_data'][$i]['yesterday_running_hours'] =
+            $this->secondsToTime($hours['yesterday_run'] * 60);
+
+        $result['run_data'][$i]['lastweek_running_hours'] =
+            $this->secondsToTime($hours['week_run'] * 60);
+
+        $result['run_data'][$i]['monthly_running_hours'] =
+            $this->secondsToTime_month($hours['month_run'] * 60);
+
+        $i++;
+    }
+
+    // ✅ Pressure (UNCHANGED but optimized)
+    $pressure_sql = "
+        SELECT ROUND(CurReading*Multiplier*0.77,2) as pressure, TxnTime
+        FROM $table_live
+        WHERE UtilityName='Old Fire Pump'
+            AND LocationName='Fire Pump House'
+            AND MeterSerial='0068'
+            AND LineConnected='Pressure'
+            AND StationId='$station_id'
+            AND TxnDate='$today'
+        ORDER BY TxnTime ASC
+    ";
+
+    $result['pressure_data'] = $this->db->query($pressure_sql)->result_array();
+
+    // DG data
+    $result['dg_data'] = $this->get_hardwares_device_data_dg_firepump1($table_live);
+
+    return $result;
+}
+function get_firepump_running_minutes($table_name,$station_id,$lineconnected,$utilityName,$fromDate,$toDate,$pump_name,$serial_no) {
+    $runningData = [];
+
+    // 1. Get available report data
+    $reportRows = $this->db
+        ->select('report_date, running_min2')
+        ->from('firepump_running_report_tbl')
+        ->where('utility_name', $utilityName)
+        ->where('line_connected', $lineconnected)
+        ->where('pump_name', $pump_name)
+        ->where('meter_serial', $serial_no)
+        ->where('report_date >=', $fromDate)
+        ->where('report_date <=', $toDate)
+        ->get()
+        ->result_array();
+
+    foreach ($reportRows as $row) {
+        $runningData[$row['report_date']] = (int) $row['running_min2'];
+    }
+
+    // 2. Find missing dates
+    $missingDates = [];
+    $start = strtotime($fromDate);
+    $end = strtotime($toDate);
+
+    for ($date = $start; $date <= $end; $date += 86400) {
+        $dateStr = date('Y-m-d', $date);
+
+        if (!isset($runningData[$dateStr])) {
+            $missingDates[] = $dateStr;
+        }
+    }
+
+    // 3. Get missing dates from main table
+    if (!empty($missingDates)) {
+        $mainRows = $this->db
+            ->select('TxnDate, COALESCE(SUM(Consumption), 0) AS running_min', false)
+            ->from($table_name)
+            ->where('StationId', $station_id)
+            ->where('UtilityName', $utilityName)
+            ->where('LineConnected', $lineconnected)
+            ->where('MeterSerial', $serial_no)
+            ->where_in('TxnDate', $missingDates)
+            ->group_by('TxnDate')
+            ->get()
+            ->result_array();
+
+        foreach ($mainRows as $row) {
+            $runningData[$row['TxnDate']] = (int) $row['running_min'];
+        }
+    }
+
+    // 4. Total minutes
+    return array_sum($runningData);
+}
 	function get_hardwares_device_data_firepump($data){
 		//print_r($data);die();
 		$station_id=$data['station_id'];
@@ -5566,38 +6288,10 @@ function get_hardwares_device_data_energy_meters($data,$data2){
 						 $datarun_yest = $this->db->query($runn_yest)->result_array();
 						 $yesterday_runn=(int)$datarun_yest[0]['run'];
 					}
-					$weekly_runn=0;
-                    for ($k=0; $k < count($datesarray_week); $k++)
-							{ 
-								$week_check=$this->check_firepump_running('J_Pump Auto RHT','Old Fire Pump',$datesarray_week[$k],$list['fire_pump_name'],'0071');
-								if(count($week_check)==1){
-									$weekly_runn+=$week_check[0]['running_min2'];
-								}else{
-									$runn_week="SELECT SUM(Consumption) as run FROM $table_name where UtilityName='Old Fire Pump' and LineConnected='J_Pump Auto RHT' and MeterSerial='0071'  and StationId='".$station_id."' and TxnDate = '".$datesarray_week[$k]."'  ";
-									//echo $pressure;die();
-									 $datarun_week = $this->db->query($runn_week)->result_array();
-									 $weekly_runn+=$datarun_week[0]['run'];
-								}
-								
-							}
-							$monthly_runn=0;
-							for ($k=0; $k < count($datesarray_month); $k++)
-									{ 
-										$month_check=$this->check_firepump_running('J_Pump Auto RHT','Old Fire Pump',$datesarray_month[$k],$list['fire_pump_name'],'0071');
-										if(count($month_check)==1){
-											$monthly_runn+=$month_check[0]['running_min2'];
-										}else{
-											$runn_week="SELECT SUM(Consumption) as run FROM $table_name where UtilityName='Old Fire Pump' and LineConnected='J_Pump Auto RHT' and MeterSerial='0071'  and StationId='".$station_id."' and TxnDate = '".$datesarray_month[$k]."'  ";
-											//echo $pressure;die();
-											 $runn_month = $this->db->query($runn_week)->result_array();
-											 $monthly_runn+=$runn_month[0]['run'];
-										}
-										
-									}
-                 
-				  				 $monthly_runn_with_today=$monthly_runn+$today_runn;
+					$weekly_runn = $this->get_firepump_running_minutes($table_name,$station_id,'J_Pump Auto RHT','Old Fire Pump',$week,$yesterDay,'Jockey Pump','0071');
+                    $monthly_runn = $this->get_firepump_running_minutes($table_name,$station_id,'J_Pump Auto RHT','Old Fire Pump',$firstday,$yesterDay,'Jockey Pump','0071');
 
-					
+					$monthly_runn_with_today = $monthly_runn + $today_runn;				
 					
 					$run_status_data = $this->db->query($runn_status_query)->result_array();
 					$switch_status_data = $this->db->query($switch_status_query)->result_array();
@@ -5654,36 +6348,11 @@ function get_hardwares_device_data_energy_meters($data,$data2){
 						 $yesterday_runn=(int)$datarun_yest[0]['run'];
 					}
 					
-					$weekly_runn=0;
-                    for ($k=0; $k < count($datesarray_week); $k++)
-							{ 
-								$week_check=$this->check_firepump_running('Main Pump RHT','Old Fire Pump',$datesarray_week[$k],$list['fire_pump_name'],'0071');
-								if(count($week_check)==1){
-									$weekly_runn+=$week_check[0]['running_min2'];
-								}else{
-									$runn_week="SELECT SUM(Consumption) as run FROM $table_name where UtilityName='Old Fire Pump' and LineConnected='Main Pump RHT' and MeterSerial='0071'  and StationId='".$station_id."' and TxnDate = '".$datesarray_week[$k]."'  ";
-									//echo $pressure;die();
-									 $datarun_week = $this->db->query($runn_week)->result_array();
-									 $weekly_runn+=$datarun_week[0]['run'];
-								}
-								
-							}
-							$monthly_runn=0;
-							for ($k=0; $k < count($datesarray_month); $k++)
-									{ 
-										$month_check=$this->check_firepump_running('Main Pump RHT','Old Fire Pump',$datesarray_month[$k],$list['fire_pump_name'],'0071');
-										if(count($month_check)==1){
-											$monthly_runn+=$month_check[0]['running_min2'];
-										}else{
-											$runn_week="SELECT SUM(Consumption) as run FROM $table_name where UtilityName='Old Fire Pump' and LineConnected='Main Pump RHT' and MeterSerial='0071'  and StationId='".$station_id."' and TxnDate = '".$datesarray_month[$k]."'  ";
-											//echo $pressure;die();
-											 $runn_month = $this->db->query($runn_week)->result_array();
-											 $monthly_runn+=$runn_month[0]['run'];
-										}
-										
-									}
-                 
-				  				 $monthly_runn_with_today=$monthly_runn+$today_runn;
+					
+					$weekly_runn = $this->get_firepump_running_minutes($table_name,$station_id,'Main Pump RHT','Old Fire Pump',$week,$yesterDay,'Main Pump','0071');
+                    $monthly_runn = $this->get_firepump_running_minutes($table_name,$station_id,'J_Pump Auto RHT','Old Fire Pump',$firstday,$yesterDay,'Main Pump','0071');
+
+					$monthly_runn_with_today = $monthly_runn + $today_runn;	
 					
 
 					
@@ -5739,36 +6408,13 @@ function get_hardwares_device_data_energy_meters($data,$data2){
 						 $yesterday_runn=(int)$datarun_yest[0]['run'];
 					}
 					
-					$weekly_runn=0;
-                    for ($k=0; $k < count($datesarray_week); $k++)
-							{ 
-								$week_check=$this->check_firepump_running('DG On RHT','Old Fire Pump',$datesarray_week[$k],$list['fire_pump_name'],'0071');
-								if(count($week_check)==1){
-									$weekly_runn+=$week_check[0]['running_min2'];
-								}else{
-									$runn_week="SELECT SUM(Consumption) as run FROM $table_name where UtilityName='Old Fire Pump' and LineConnected='DG On RHT' and MeterSerial='0071'  and StationId='".$station_id."' and TxnDate = '".$datesarray_week[$k]."'  ";
-									//echo $pressure;die();
-									 $datarun_week = $this->db->query($runn_week)->result_array();
-									 $weekly_runn+=$datarun_week[0]['run'];
-								}
-								
-							}
-							$monthly_runn=0;
-							for ($k=0; $k < count($datesarray_month); $k++)
-									{ 
-										$month_check=$this->check_firepump_running('DG On RHT','Old Fire Pump',$datesarray_month[$k],$list['fire_pump_name'],'0071');
-										if(count($month_check)==1){
-											$monthly_runn+=$month_check[0]['running_min2'];
-										}else{
-											$runn_week="SELECT SUM(Consumption) as run FROM $table_name where UtilityName='Old Fire Pump' and LineConnected='DG On RHT' and MeterSerial='0071'  and StationId='".$station_id."' and TxnDate = '".$datesarray_month[$k]."'  ";
-											//echo $pressure;die();
-											 $runn_month = $this->db->query($runn_week)->result_array();
-											 $monthly_runn+=$runn_month[0]['run'];
-										}
-										
-									}
-                 
-				  				 $monthly_runn_with_today=$monthly_runn+$today_runn;
+					
+								 
+					$weekly_runn = $this->get_firepump_running_minutes($table_name,$station_id,'DG On RHT','Old Fire Pump',$week,$yesterDay,'Diesel Engine Driven Pump','0071');
+                    $monthly_runn = $this->get_firepump_running_minutes($table_name,$station_id,'DG On RHT','Old Fire Pump',$firstday,$yesterDay,'Diesel Engine Driven Pump','0071');
+
+					$monthly_runn_with_today = $monthly_runn + $today_runn;	
+					
 					
 					$run_status_data = $this->db->query($runn_status_query)->result_array();
 					$switch_status_data = $this->db->query($switch_status_query)->result_array();
@@ -7242,7 +7888,7 @@ function get_hardwares_device_data_energy_meters($data,$data2){
 						}
 		return $resdata;
 	}
-	function get_hardwares_device_data_flowmeter_report($data,$fromdate,$todate,$fromtime,$totime){
+	function get_hardwares_device_data_flowmeter_report_bkp($data,$fromdate,$todate,$fromtime,$totime){
 		
 		$station_id=$data['station_id'];
 		$hardware_name=$data['api_name'];
@@ -7635,7 +8281,7 @@ function get_hardwares_device_data_energy_meters($data,$data2){
 		 //echo "ll:".$this->db->last_query();die();       
         return $res;
 	}
-	function check_water_level_data($utilityName,$location_name,$date){
+	function check_water_level_data_bk($utilityName,$location_name,$date){
 		$this->db->select('*');
         $this->db->from('water_level_report_tbl');        
 		$this->db->where('location_name',$location_name);
@@ -7647,7 +8293,7 @@ function get_hardwares_device_data_energy_meters($data,$data2){
 		 //echo "ll:".$this->db->last_query();die();       
         return $res;
 	}
-	function check_water_level_data_mum($utilityName,$location_name,$date){
+	function check_water_level_data_mum_bk($utilityName,$location_name,$date){
 		$this->db->select('*');
         $this->db->from('water_level_report_tbl_mumbai');        
 		$this->db->where('location_name',$location_name);

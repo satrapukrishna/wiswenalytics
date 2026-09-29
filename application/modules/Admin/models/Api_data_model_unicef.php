@@ -236,7 +236,7 @@ class Api_data_model_unicef extends CI_Model{
 					
 				$res[$k]['con']=(float)round($check[0]['consumption']/1000,2);
 				$res[$k]['date']=$datesarray[$k];
-				$month_consumption_without_today+=round($res[$k]['con']/1000,2);
+				$month_consumption_without_today+=round($res[$k]['con'],2);
 				}
 			}
 
@@ -245,7 +245,7 @@ class Api_data_model_unicef extends CI_Model{
 				
 				$yesterday_consumption=(float)round($yest_check[0]['consumption']/1000,2);
 			
-				$month_consumption_with_today=$month_consumption_without_today+$todayday_consumption;
+				$month_consumption_with_today=round($month_consumption_without_today+$todayday_consumption,2);
 				$resdata['monthly_data']=$res;
 				$resdata['todayconsumption']=$todayday_consumption;
 				$resdata['yesterdayconsumption']=$yesterday_consumption;

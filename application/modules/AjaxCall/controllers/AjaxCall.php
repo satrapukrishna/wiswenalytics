@@ -1219,8 +1219,8 @@ function getChennaiDataLive(){
 	
 }
 function getMumbaiData(){
-	$today=date("d/m/Y");
-  // $today=date("01/07/2021");	 
+	// $today=date("d/m/Y");
+  	$today='18-02-2026';	 
 	$dataMumbai = array("StoreCode" => "0003", "QueryDate" => $today,"UserId" => "Wenalytics","Type" => "TXN");     
 	$tokenData=  $this->Api_model->getToken("lonavala");
 	 

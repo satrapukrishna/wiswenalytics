@@ -289,9 +289,44 @@ div.DshMnCtnr div.DshBrdLnk div.DshBrdLnkCntr ul.LnkHldr li a.Lnk{
 					
 					
                 <?php for ($i=0; $i < count($waterlevel_data); $i++) 
-         				 {
+         				 { 
+                            if($waterlevel_data[$i]['meter']=='Domestic Sump'){
+                         
 							  ?>	
-					
+                              <div class="fire_waterpump">
+						<div class="SctnDtlsHldr">
+						<div class="SldrCntnr" style="border: 1px solid #ccc;">
+						<div class="SctnDtls WtrTnkLvl">
+						<div class="TnksHldr">
+						<div class="LftHldr" style="margin-top:4%">
+						<div class="LiquidTank">
+						<div class="Liquid Liquidhigh l-<?php echo $waterlevel_data[$i]['filledpercent_1'];?>"></div>
+						</div>
+						
+						</div>
+						
+						<div class="RgtHldr" style="margin-top:4%">
+						<div class="LiquidTank Smll">
+						
+						<div class="Liquid Liquidhigh l-<?php echo $waterlevel_data[$i]['filledpercent_1'];?>"></div>
+						<span class="LiquidStatus"><?php echo $waterlevel_data[$i]['filledpercent_1'];?>%</span>
+						</div>
+						</div>
+						<span class="SctnTtl tank-title"><?php echo $waterlevel_data[$i]['meter'];?></span>
+						</div>
+					   
+						<ul class="SctnDtlsGrdTbl">
+						<li><div class="ClLft">Usable Capacity</div><div class="ClRgt"><?php echo $waterlevel_data[$i]['combinedUsableCapacity'];  ?> KL</div></li>
+						<li><div class="ClLft">Combined Usable Litres</div><div class="ClRgt"><?php echo $waterlevel_data[$i]['combinedUsableLitres'];  ?> KL</div></li>
+                        <li><div class="ClLft">Total Capacity</div><div class="ClRgt"><?php echo $waterlevel_data[$i]['combinedTotalCapacity'];  ?> KL</div></li>
+                        <li><div class="ClLft">Combined Total Litres</div><div class="ClRgt"><?php echo $waterlevel_data[$i]['combinedTotalLitres'];  ?> KL</div></li>
+						<li><div class="ClLft">Filled</div><div class="ClRgt"><?php echo $waterlevel_data[$i]['filledpercent_1'];?>%</div></li>
+						</ul>
+						</div>
+						</div>
+						</div>
+						</div>
+					<?php }else{?>
 						<div class="fire_waterpump">
 						<div class="SctnDtlsHldr">
 						<div class="SldrCntnr" style="border: 1px solid #ccc;">
@@ -324,7 +359,7 @@ div.DshMnCtnr div.DshBrdLnk div.DshBrdLnkCntr ul.LnkHldr li a.Lnk{
 						</div>
 						</div>
 						
-                        <?php }?>
+                        <?php }}?>
 					
 					
 					

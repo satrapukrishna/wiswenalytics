@@ -19,7 +19,7 @@
 			<td><?php echo $flowdata['consolidate'][$j][$i]['sno']; ?></td>
 			<td><?php echo $flowdata['consolidate'][$j][$i]['meter']; ?></td>
 			<!-- <td>Tower A</td> -->
-			<td><?php echo $flowdata['consolidate'][$j][$i]['date']."/".date('l', strtotime($flowdata[$j][$j]['consolidate'][$i]['date'])); ?></td>
+			<td><?php echo $flowdata['consolidate'][$j][$i]['date']."/".date('l', strtotime($flowdata['consolidate'][$j][$i]['date'])); ?></td>
 			<td><?php echo $flowdata['consolidate'][$j][$i]['consumption']; ?>KL</td>			
 		</tr>
 	<?php $k++; }}?>

@@ -372,9 +372,553 @@ function push_undp_cons_data_single(){
     $this->email->send();
     
   }
+function sendOffline(){
+
+          $tables = array(
+                "hardware_station_consumption_data__unicef_live",
+                "hardware_station_consumption_data_chennai_live",
+                "hardware_station_consumption_data_mumbai_live",
+                "hardware_station_consumption_data_terotam_live"
+            );
+          $table_rows = '';
+          
+            foreach($tables as $table){
+
+                if($table=="hardware_station_consumption_data_mumbai_live"){
+                  $Client="Oberoi Exquisite";
+                  $sensor_table="hardware_station_consumption_data_mumbai_sensors";
+
+              }else if($table=="hardware_station_consumption_data__unicef_live"){
+                  $Client="Unicef Delhi";
+                  $sensor_table="hardware_station_consumption_data_unicef_sensors";
+
+              }else if($table=="hardware_station_consumption_data_chennai_live"){
+                  $Client="Aarush Logistics Park";
+                  $sensor_table="hardware_station_consumption_data_chennai_sensors";
+
+              }else if($table=="hardware_station_consumption_data_terotam_live"){
+                  $Client="Terotam";
+                  $sensor_table="hardware_station_consumption_data_terotam_sensors";
+
+              }else{
+                  $Client="Unknown Client";
+                  $sensor_table="";
+              }
+
+                $sql = "
+                    SELECT *
+                              FROM (
+                                  SELECT
+                                      s.StationId,
+                                      s.UtilityName,
+                                      s.LocationName,
+                                      s.MeterName,
+                                      s.MeterSerial,
+                                      s.LineConnected,
+
+                                      MAX(TIMESTAMP(l.TxnDate,l.TxnTime)) AS LastDataTime,
+
+                                      TIMESTAMPDIFF(
+                                          MINUTE,
+                                          MAX(TIMESTAMP(l.TxnDate,l.TxnTime)),
+                                          DATE_ADD(UTC_TIMESTAMP(), INTERVAL 330 MINUTE)
+                                      ) AS DelayMinutes,
+
+                                      CASE
+                                          WHEN MAX(l.TxnTime) IS NULL
+                                              THEN 'OFFLINE'
+
+                                          WHEN TIMESTAMPDIFF(
+                                                  MINUTE,
+                                                  MAX(TIMESTAMP(l.TxnDate,l.TxnTime)),
+                                                  DATE_ADD(UTC_TIMESTAMP(), INTERVAL 330 MINUTE)
+                                              ) BETWEEN 60 AND 120
+                                              THEN 'DATA_DELAY'
+
+                                          WHEN TIMESTAMPDIFF(
+                                                  MINUTE,
+                                                  MAX(TIMESTAMP(l.TxnDate,l.TxnTime)),
+                                                  DATE_ADD(UTC_TIMESTAMP(), INTERVAL 330 MINUTE)
+                                              ) > 120
+                                              THEN 'OFFLINE'
+
+                                          ELSE 'ONLINE'
+                                      END AS DeviceStatus
+
+                                  FROM $sensor_table s
+
+                                  LEFT JOIN $table l
+                                      ON l.StationId = s.StationId
+                                      AND TRIM(l.MeterSerial) = TRIM(s.MeterSerial)
+                                      AND TRIM(l.LineConnected) = TRIM(s.LineConnected)
+
+                                  GROUP BY
+                                      s.StationId,
+                                      s.UtilityName,
+                                      s.LocationName,
+                                      s.MeterName,
+                                      s.MeterSerial,
+                                      s.LineConnected
+                              ) x
+
+                              WHERE DeviceStatus IN ('DATA_DELAY','OFFLINE')
+
+                              ORDER BY
+                                  DeviceStatus,
+                                  DelayMinutes DESC;
+                ";
+// echo $sql ;die();
+                $result = $this->db->query($sql)->result_array();
+
+                        foreach($result as $row){
+
+                            $table_rows .= '
+                            <tr>
+                                <td>'.$Client.'</td>
+                                <td>'.$row['StationId'].'</td>
+                                <td>'.$row['UtilityName'].'</td>
+                                <td>'.$row['LocationName'].'</td>
+                                <td>'.$row['LastDataTime'].'</td>
+                                <td>'.date('Y-m-d H:i:s').'</td>
+                                <td>'.$row['DelayMinutes'].' Minutes</td>
+                                <td>'.$row['DeviceStatus'].'</td>
+                            </tr>';
+                        }
+                    }
+
+        // Send mail only if records exist
+        if(!empty($table_rows)){
+
+            $msg_data = '
+            <html>
+            <body>
+
+            <p>Dear Team,</p>
+
+            <p>BMS Clients Devices Status.</p>
+
+            <table border="1" cellpadding="8" cellspacing="0" style="border-collapse:collapse;width:100%;">
+                <tr style="background:#f2f2f2;">
+                    <th>Client</th>
+                    <th>Station Name</th>
+                    <th>Utility Name</th>
+                    <th>Location Name</th>
+                    <th>Last Data Time</th>
+                    <th>Current Time</th>
+                    <th>Delay Duration</th>
+                    <th>Device Status</th>
+                </tr>
+                '.$table_rows.'
+            </table>
+
+            <br>
+
+            Regards,<br>
+            <b>BMS Monitoring System</b><br>
+            WISIOT Team
+
+            </body>
+            </html>';
+
+            $subject = 'BMS Offline And DataDelayed Alert - All Clients';
+
+            $config = Array(
+                    'protocol' => 'smtp',
+                    'smtp_host' => 'ssl://smtp.googlemail.com',
+                    'smtp_port' => 465,
+                    'smtp_user' => 'wenalyticsiot2022@gmail.com',
+                    'smtp_pass' => 'bfzopxbwgawwjner',
+                    'mailtype'  => 'html', 
+                    'charset' => 'utf-8',
+                    'wordwrap' => TRUE
+              
+                  );
+                  // echo $msg_data;die();
+                  $this->load->library('email');
+                  $this->email->initialize($config);   
+                  $this->email->set_newline("\r\n"); 
+                  $this->email->set_mailtype("html");   
+                  $this->email->from('Wenalytics@gmail.com', 'Wenalytics');
+                  
+                  // $list = array('krishna@wenalytics.com');
+                  $list = array('krishna@wenalytics.com','sunilmanohar@wenalytics.com');
+                  $this->email->to($list);
+                  $this->email->subject($subject );
+                  $this->email->message($msg_data);
+                  
+              
+                  $this->email->send();
+        }
+  }
+  function sendOffline22(){
+//fire sump factor 1.57
+$tables = array(
+      "hardware_station_consumption_data__unicef_live",
+      "hardware_station_consumption_data_chennai_live",
+      "hardware_station_consumption_data_mumbai_live",
+      "hardware_station_consumption_data_terotam_live",
+      "hardware_station_consumption_data_vegaschool_live"
+  );
+  $table_rows = '';
+
+            foreach($tables as $table){
+
+                if($table=="hardware_station_consumption_data_mumbai_live"){
+                    $Client="Oberoi Exquisite";
+                }else if($table=="hardware_station_consumption_data__unicef_live"){
+                    $Client="Unicef Delhi";
+                }else if($table=="hardware_station_consumption_data_chennai_live"){
+                    $Client="Aarush Logistics Park";
+                }else{
+                    $Client="Terotam";
+                }
+
+                $sql = "
+                    SELECT
+                        StationId,
+                        UtilityName,
+                        MAX(TxnTime) AS LastDataTime,
+                        TIMESTAMPDIFF(
+                            MINUTE,
+                            MAX(TxnTime),
+                            DATE_ADD(UTC_TIMESTAMP(), INTERVAL 330 MINUTE)
+                        ) AS DelayMinutes
+                    FROM $table
+                    GROUP BY StationId, UtilityName
+                    HAVING DelayMinutes >= 60
+                ";
+
+                $result = $this->db->query($sql)->result_array();
+
+                        foreach($result as $row){
+
+                            $table_rows .= '
+                            <tr>
+                                <td>'.$Client.'</td>
+                                <td>'.$row['StationId'].'</td>
+                                <td>'.$row['UtilityName'].'</td>
+                                <td>'.$row['LastDataTime'].'</td>
+                                <td>'.date('Y-m-d H:i:s').'</td>
+                                <td>'.$row['DelayMinutes'].' Minutes</td>
+                            </tr>';
+                        }
+                    }
+
+        // Send mail only if records exist
+        if(!empty($table_rows)){
+
+            $msg_data = '
+            <html>
+            <body>
+
+            <p>Dear Team,</p>
+
+            <p>The following stations/devices have not communicated for more than 60 minutes.</p>
+
+            <table border="1" cellpadding="8" cellspacing="0" style="border-collapse:collapse;width:100%;">
+                <tr style="background:#f2f2f2;">
+                    <th>Client</th>
+                    <th>Station Name</th>
+                    <th>Utility Name</th>
+                    <th>Last Data Time</th>
+                    <th>Current Time</th>
+                    <th>Delay Duration</th>
+                </tr>
+                '.$table_rows.'
+            </table>
+
+            <br>
+
+            Regards,<br>
+            <b>BMS Monitoring System</b><br>
+            WISIOT Team
+
+            </body>
+            </html>';
+
+            $subject = 'BMS Offline Alert - All Clients';
+
+            $config = Array(
+                    'protocol' => 'smtp',
+                    'smtp_host' => 'ssl://smtp.googlemail.com',
+                    'smtp_port' => 465,
+                    'smtp_user' => 'wenalyticsiot2022@gmail.com',
+                    'smtp_pass' => 'bfzopxbwgawwjner',
+                    'mailtype'  => 'html', 
+                    'charset' => 'utf-8',
+                    'wordwrap' => TRUE
+              
+                  );
+                  // echo $msg_data;die();
+                  $this->load->library('email');
+                  $this->email->initialize($config);   
+                  $this->email->set_newline("\r\n"); 
+                  $this->email->set_mailtype("html");   
+                  $this->email->from('Wenalytics@gmail.com', 'Wenalytics');
+                  
+                  $list = array('krishna@wenalytics.com');
+                  $this->email->to($list);
+                  $this->email->subject($subject );
+                  $this->email->message($msg_data);
+                  
+              
+                  $this->email->send();
+        }
+  }
+  function GetDataForWater(){
+
+$tables = array(
+      
+      "hardware_station_consumption_data_mumbai_live"
+  );
+  $table_rows = '';
+
+            foreach($tables as $table){
+
+                $Client="Oberoi Exquisite";
+
+                $sql = "
+                  SELECT
+    t.StationId,
+    t.UtilityName,
+    t.LocationName,
+    t.CurReading,
+    t.Consumption,
+    t.TxnTime AS LastDataTime,
+
+    CASE
+        WHEN t.LocationName IN ('Domestic Tank-A','Domestic Tank-B','Domestic Tank-C')
+            THEN LEAST(ROUND((t.CurReading / 148000) * 100, 2),100)
+
+        WHEN t.LocationName = 'Fire Water Sump'
+            THEN LEAST(ROUND((t.CurReading / 334000) * 100, 2),100)
+
+        WHEN t.LocationName = 'Dom. Water Sump'
+            THEN LEAST(ROUND((t.CurReading / 512000) * 100, 2),100)
+
+        ELSE NULL
+    END AS FillPercentage,
+
+    TIMESTAMPDIFF(
+        MINUTE,
+        t.TxnTime,
+        DATE_ADD(UTC_TIMESTAMP(), INTERVAL 330 MINUTE)
+    ) AS DelayMinutes,
+
+    CASE
+        WHEN TIMESTAMPDIFF(
+                MINUTE,
+                t.TxnTime,
+                DATE_ADD(UTC_TIMESTAMP(), INTERVAL 330 MINUTE)
+             ) < 30
+            THEN 'Online'
+
+        WHEN TIMESTAMPDIFF(
+                MINUTE,
+                t.TxnTime,
+                DATE_ADD(UTC_TIMESTAMP(), INTERVAL 330 MINUTE)
+             ) BETWEEN 30 AND 59
+            THEN 'Data Delay'
+
+        ELSE 'Offline'
+    END AS DeviceStatus
+
+FROM hardware_station_consumption_data_mumbai_live t
+
+INNER JOIN
+(
+    SELECT
+        StationId,
+        UtilityName,
+        LocationName,
+        MAX(TxnTime) AS LastDataTime
+    FROM hardware_station_consumption_data_mumbai_live
+    WHERE UtilityName = 'Water Monitor'
+    GROUP BY
+        StationId,
+        UtilityName,
+        LocationName
+) latest
+ON t.StationId   = latest.StationId
+AND t.UtilityName = latest.UtilityName
+AND t.LocationName = latest.LocationName
+AND t.TxnTime = latest.LastDataTime
+
+ORDER BY
+    t.LocationName;
+
+                ";
+
+                $result = $this->db->query($sql)->result_array();
+
+                        foreach($result as $row){
+
+                            $table_rows .= '
+                            <tr>
+                                <td>'.$Client.'</td>
+                                <td>'.$row['StationId'].'</td>
+                                <td>'.$row['UtilityName'].'</td>
+                                <td>'.$row['LocationName'].'</td>
+                                <td>'.$row['CurReading'].'</td>
+                                <td>'.$row['Consumption'].'</td>
+                                 <td>'.$row['FillPercentage'].'</td>
+                                <td>'.$row['LastDataTime'].'</td>
+                                <td>'.date('Y-m-d H:i:s').'</td>
+                                <td>'.$row['DelayMinutes'].' Minutes</td>
+                            </tr>';
+                        }
+                    }
+
+        // Send mail only if records exist
+        if(!empty($table_rows)){
+
+            $msg_data = '
+            <html>
+            <body>
+
+
+            <table border="1" cellpadding="8" cellspacing="0" style="border-collapse:collapse;width:100%;">
+                <tr style="background:#f2f2f2;">
+                    <th>Client</th>
+                    <th>Station Name</th>
+                    <th>Utility Name</th>
+                    <th>LocationName</th>
+                    <th>CurReading</th>
+                    <th>Consumption</th>
+                    <th>%</th>
+                    <th>Last Data Time</th>
+                    <th>Current Time</th>
+                    <th>Delay Duration</th>
+                </tr>
+                '.$table_rows.'
+            </table>
+
+            
+            </body>
+            </html>';
+
+            echo $msg_data;
+        }
+  }
+  function GetDataForSwitch(){
+
+$tables = array(
+      
+      "hardware_station_consumption_data_mumbai_live"
+  );
+  $table_rows = '';
+
+            foreach($tables as $table){
+
+                $Client="Oberoi Exquisite";
+
+                $sql = "
+                  SELECT
+    t.StationId,
+    t.UtilityName,
+    t.LocationName,
+    t.MeterName,
+    t.MeterSerial,
+    t.LineConnected,
+    t.CurReading,
+    t.Consumption,
+    t.LocationGroup,
+    t.TxnTime AS LastDataTime,
+
+    CASE
+        WHEN t.CurReading = 1 THEN 'ON'
+        WHEN t.CurReading = 0 THEN 'OFF'
+        ELSE '-'
+    END AS SwitchStatus,
+
+    TIMESTAMPDIFF(
+        MINUTE,
+        STR_TO_DATE(CONCAT(DATE_FORMAT(CURDATE(),'%Y-%m-%d'),' ',t.TxnTime),'%Y-%m-%d %H:%i:%s'),
+        DATE_ADD(UTC_TIMESTAMP(), INTERVAL 330 MINUTE)
+    ) AS DelayMinutes
+
+FROM hardware_station_consumption_data_mumbai_live t
+
+INNER JOIN
+(
+    SELECT
+        StationId,
+        MeterSerial,
+        MAX(TxnTime) AS LastDataTime
+    FROM hardware_station_consumption_data_mumbai_live
+    WHERE UomScale = 'ON/OFF'
+    GROUP BY StationId, MeterSerial
+) latest
+ON t.StationId = latest.StationId
+AND t.MeterSerial = latest.MeterSerial
+AND t.TxnTime = latest.LastDataTime
+
+WHERE t.UomScale = 'ON/OFF'
+
+ORDER BY
+t.LocationGroup,
+    t.LocationName,
+    t.MeterName
+    ;
+
+                ";
+
+                $result = $this->db->query($sql)->result_array();
+
+                        foreach($result as $row){
+
+                            $table_rows .= '
+                            <tr>
+                                <td>'.$Client.'</td>
+                               
+                                <td>'.$row['LocationGroup'].'</td>
+                                <td>'.$row['UtilityName'].'</td>
+                                <td>'.$row['LocationName'].'</td>
+                                <td>'.$row['CurReading'].'</td>
+                                
+                                 <td>'.$row['SwitchStatus'].'</td>
+                                <td>'.$row['LastDataTime'].'</td>
+                                <td>'.date('Y-m-d H:i:s').'</td>
+                                <td>'.$row['DelayMinutes'].' Minutes</td>
+                            </tr>';
+                        }
+                    }
+
+        // Send mail only if records exist
+        if(!empty($table_rows)){
+
+            $msg_data = '
+            <html>
+            <body>
+
+
+            <table border="1" cellpadding="8" cellspacing="0" style="border-collapse:collapse;width:100%;">
+                <tr style="background:#f2f2f2;">
+                    <th>Client</th>
+                   
+                    <th>LocationGroup</th>
+                    <th>Utility Name</th>
+                    <th>LocationName</th>
+                    <th>CurReading</th>
+                    
+                    <th>SwitchStatus</th>
+                    <th>Last Data Time</th>
+                    <th>Current Time</th>
+                    <th>Delay Duration</th>
+                </tr>
+                '.$table_rows.'
+            </table>
+
+            
+            </body>
+            </html>';
+
+            echo $msg_data;
+        }
+  }
   function sendMail($message){
     
-    $sdate=date('Y-m-d',strtotime("-1 days"));
+    $sdate=date('Y-m-d');
    
     $msg_data = '<b>Hi </b> ,<br /> Client Name :<b> RSBroGenerators</b><br />Your Generator Details on ' . $sdate . ' are as below :<br />No of Generators :'.count($message).'<br/><b>Vehicles Details are :</b><br />
                 <br/><table border="1" bgcolor="#fffff0"><tr><th style=" background-color: #4CAF50; color: white; ">S.No</th><th style=" background-color: #4CAF50; color: white; ">Generator</th><th style=" background-color: #4CAF50; color: white; ">Running Hours</th><th style=" background-color: #4CAF50; color: white; ">Fuel Consumed(In Ltrs)</th><th style=" background-color: #4CAF50; color: white; ">Economy(Ltrs/Hr)</th><th style=" background-color: #4CAF50; color: white; ">Fuel Added(In Ltrs)</th><th style=" background-color: #4CAF50; color: white; ">Fuel Removed(In Ltrs)</th><th style=" background-color: #4CAF50; color: white; ">Fuel Left(In Ltrs)</th></tr>'; // Set email format to HTML;
@@ -408,9 +952,7 @@ function push_undp_cons_data_single(){
     $this->email->set_mailtype("html");   
     $this->email->from('Wenalytics@gmail.com', 'Wenalytics');
     
-    $list = array('alerts@rsbrothers.net','security@rsbrothers.net','amareshwar@rsbrothers.net','krishna@wenalytics.com');
-    
-    // $list = array('krishna@wenalytics.com');
+    $list = array('krishna@wenalytics.com');
     $this->email->to($list);
     $this->email->subject('Daily Mail');
     $this->email->message($msg_data);

@@ -35,47 +35,6 @@ class Device_model extends CI_Model{
         $result = $query->result_array();
         return $result;
     }
-function insertLiveData($data, $tableName)
-    {
-        if (empty($data)) {
-            return;
-        }
-
-        // Convert date safely
-        $newDate = !empty($data->TxnDate)
-            ? date("Y-m-d", strtotime($data->TxnDate))
-            : null;
-
-        // Prepare insert data
-        $apiData = [
-            'StationId'      => $data->StationId ?? null,
-            'UtilityName'    => $data->UtilityName ?? null,
-            'LocationName'   => $data->LocationName ?? null,
-            'LocationGroup'  => $data->LocationGroup ?? null,
-            'MeterName'      => $data->MeterName ?? null,
-            'MeterSerial'    => $data->MeterSerial ?? null,
-            'LineConnected'  => $data->LineConnected ?? null,
-            'TxnDate'        => $newDate,
-            'TxnTime'        => $data->TxnTime ?? null,
-            'FromTime'       => $data->FromTime ?? null,
-            'ToTime'         => $data->ToTime ?? null,
-            'PrvReading'     => $data->PrvReading ?? null,
-            'CurReading'     => $data->CurReading ?? null,
-            'Consumption'    => $data->Consumption ?? null,
-            'Multiplier'     => $data->Multiplier ?? null,
-            'UomName'        => $data->UomName ?? null,
-            'UomScale'       => $data->UomScale ?? null,
-            'update_date'    => date("Y-m-d H:i:s")
-        ];
-
-        //  Ignore duplicates automatically
-            // $this->db->ignore(true)->insert($tableName, $apiData);
-            $sql = $this->db->set($apiData)->get_compiled_insert($tableName);
-            $sql = str_replace('INSERT INTO', 'INSERT IGNORE INTO', $sql);
-            $this->db->query($sql);
-
-        // $this->db->insert($tableName, $apiData);
-    }
     function pushHcugApiData($data){
         // echo json_encode($data->TxnDate);die();
             $newDate = date("Y-m-d", strtotime($data->TxnDate));
@@ -499,6 +458,11 @@ function insertLiveData($data, $tableName)
      function pushApiDataMumbaiLive($data){
         // echo json_encode($data->TxnDate);die();
             $newDate = date("Y-m-d", strtotime($data->TxnDate));
+            if($data->FromTime=='61:62:83'){
+                $Ftime=$data->ToTime;
+            }else{
+                $Ftime=$data->FromTime;
+            }
                           
            $apiData=array(
                  'StationId'=>$data->StationId,
@@ -510,7 +474,7 @@ function insertLiveData($data, $tableName)
                  'LineConnected'=>$data->LineConnected,
                  'TxnDate'=>$newDate,
                  'TxnTime'=>$data->TxnTime,
-                 'FromTime'=>$data->FromTime,
+                 'FromTime'=>$Ftime,
                  'ToTime'=>$data->ToTime,
                  'PrvReading'=>$data->PrvReading,
                  'CurReading'=>$data->CurReading,
@@ -520,12 +484,13 @@ function insertLiveData($data, $tableName)
                  'UomScale'=>$data->UomScale ,
                  'updatedTime'=>date('Y-m-d h:i:sa')           
              );
-            //  echo json_encode($apiData);die();
+            //  echo json_encode($apiData)."<br>";
              $checkData = $this->db->get_where('hardware_station_consumption_data_mumbai_live', array('TxnTime'=>$apiData['TxnTime'],'LineConnected'=>$apiData['LineConnected'],'UtilityName'=>$apiData['UtilityName'],'LocationName'=>$apiData['LocationName'],'TxnDate'=>$newDate
          ));
               $chk = $checkData->num_rows();
           if ($chk === 0) 
             {
+                 echo json_encode($apiData)."<br>";
             $this->db->insert('hardware_station_consumption_data_mumbai_live', $apiData);
             }
          

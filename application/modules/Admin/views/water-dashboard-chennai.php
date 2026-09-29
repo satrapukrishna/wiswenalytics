@@ -267,7 +267,7 @@ div.DshMnCtnr div.DshBrdLnk div.DshBrdLnkCntr ul.LnkHldr li a.Lnk{
 		<!-- Bore Wells code starts -->
             <div class="DshBrdSctn" style="padding: 10px 30px 10px 38px;">
                 <div class="DshBrdSctnTtl" id="water">
-                    <span class="TxtTtl imageadd"><img src="<?php echo site_url() ?>asset/demoforall/Images/water-level.png" width="30" />WATER TANK LEVELS</span>
+                    <span class="TxtTtl imageadd"><img loading="lazy" decoding="async" src="<?php echo site_url() ?>asset/demoforall/Images/water-level.png" width="30" />WATER TANK LEVELS</span>
 					
                     <?php /*<span class="SctnVw Cllps" id="Bwcollapse"></span>*/?>
 					<span class="SctnVw Cllps dev" onclick="device(555)" id="device555"></span>
@@ -378,7 +378,7 @@ div.DshMnCtnr div.DshBrdLnk div.DshBrdLnkCntr ul.LnkHldr li a.Lnk{
             <?php if(modules::run('Admin/Site/authlink','water_Line-Pressure')){ ?>
 			<div class="DshBrdSctn" style="padding: 10px 30px 10px 38px;">
                 <div class="DshBrdSctnTtl" id="line">
-                    <span class="TxtTtl imageadd"><img src="<?php echo site_url() ?>asset/demoforall/Images/line.png" width="40" />LINE PRESSURE</span>
+                    <span class="TxtTtl imageadd"><img loading="lazy" decoding="async" src="<?php echo site_url() ?>asset/demoforall/Images/line.png" width="40" />LINE PRESSURE</span>
                     <?php /*<span class="SctnVw Cllps" id="fpcollapse"></span>*/?>
                     <span class="SctnVw Cllps dev"onclick="device1(558)" id="device558"></span>                </div>
                     <?php for ($i=0; $i < count($linepressure_data); $i++) 
@@ -432,7 +432,7 @@ div.DshMnCtnr div.DshBrdLnk div.DshBrdLnkCntr ul.LnkHldr li a.Lnk{
             <?php if(modules::run('Admin/Site/authlink','water_Motor-Monitoring')){ ?>
                 <div class="DshBrdSctn" style="padding: 10px 30px 10px 38px;">
                     <div class="DshBrdSctnTtl" id="fmetr">
-                    <span class="TxtTtl imageadd"><img src="<?php echo site_url() ?>asset/admin/images/Flow-Meter-Clr.png" width="40" />MOTOR MONITORING</span>
+                    <span class="TxtTtl imageadd"><img loading="lazy" decoding="async" src="<?php echo site_url() ?>asset/admin/images/Flow-Meter-Clr.png" width="40" />MOTOR MONITORING</span>
                     <span class="SctnVw Cllps dev" onclick="device(556)" id="device556"></span>
                    </div>
                    <?php for ($i=0; $i < count($linepressure_data); $i++) 
@@ -487,7 +487,7 @@ div.DshMnCtnr div.DshBrdLnk div.DshBrdLnkCntr ul.LnkHldr li a.Lnk{
             <?php if(modules::run('Admin/Site/authlink','flow_meter')){ ?>
             <div class="DshBrdSctn" style="padding: 10px 30px 10px 38px;">
                 <div class="DshBrdSctnTtl" id="fmetr">
-                    <span class="TxtTtl imageadd"><img src="<?php echo site_url() ?>asset/admin/images/Flow-Meter-Clr.png" width="40" />Flow Meter</span>
+                    <span class="TxtTtl imageadd"><img loading="lazy" decoding="async" src="<?php echo site_url() ?>asset/admin/images/Flow-Meter-Clr.png" width="40" />Flow Meter</span>
 					
                     <?php /*<span class="SctnVw Cllps" id="Bwcollapse"></span>*/?>
 					<span class="SctnVw Cllps dev" onclick="device(556)" id="device556"></span>
@@ -546,7 +546,7 @@ div.DshMnCtnr div.DshBrdLnk div.DshBrdLnkCntr ul.LnkHldr li a.Lnk{
              <!-- water meter -->
             <div class="DshBrdSctn" style="padding: 10px 30px 10px 38px;">
                 <div class="DshBrdSctnTtl" id="water_meter">
-                    <span class="TxtTtl imageadd"><img src="<?php echo site_url() ?>asset/demoforall/Images/Flow-Meter-C.png" width="40" />WATER METER</span>
+                    <span class="TxtTtl imageadd"><img loading="lazy" decoding="async" src="<?php echo site_url() ?>asset/demoforall/Images/Flow-Meter-C.png" width="40" />WATER METER</span>
 					
                     <?php /*<span class="SctnVw Cllps" id="Bwcollapse"></span>*/?>
 					<span class="SctnVw Cllps dev" onclick="device(557)" id="device557"></span>
@@ -574,7 +574,7 @@ div.DshMnCtnr div.DshBrdLnk div.DshBrdLnkCntr ul.LnkHldr li a.Lnk{
 			
            
                 <div class="DshBrdSctnTtl" id="fire">
-                    <span class="TxtTtl imageadd"><img src="<?php echo site_url() ?>asset/demoforall/Images/Fire-Pump-C.png" width="40" />Phase-1 Fire Pump System</span>
+                    <span class="TxtTtl imageadd"><img loading="lazy" decoding="async" src="<?php echo site_url() ?>asset/demoforall/Images/Fire-Pump-C.png" width="40" />Phase-1 Fire Pump System</span>
                     <?php /*<span class="SctnVw Cllps" id="fpcollapse"></span>*/?>
 					<span class="SctnVw Cllps dev" onclick="device(1111)" id="device1111"></span>
                 </div>
@@ -910,7 +910,7 @@ div.DshMnCtnr div.DshBrdLnk div.DshBrdLnkCntr ul.LnkHldr li a.Lnk{
 			
            
                 <div class="DshBrdSctnTtl" id="fire1">
-                    <span class="TxtTtl imageadd"><img src="<?php echo site_url() ?>asset/demoforall/Images/Fire-Pump-C.png" width="40" />Phase-2 Fire Pump System</span>
+                    <span class="TxtTtl imageadd"><img loading="lazy" decoding="async" src="<?php echo site_url() ?>asset/demoforall/Images/Fire-Pump-C.png" width="40" />Phase-2 Fire Pump System</span>
                     <?php /*<span class="SctnVw Cllps" id="fpcollapse"></span>*/?>
 					<span class="SctnVw Cllps dev" onclick="device(1116)" id="device1111"></span>
                 </div>
@@ -1213,7 +1213,7 @@ div.DshMnCtnr div.DshBrdLnk div.DshBrdLnkCntr ul.LnkHldr li a.Lnk{
 			<!-- Hydero phonematic start -->
 			<div class="DshBrdSctn" style="padding: 10px 30px 10px 38px;">          
                 <div class="DshBrdSctnTtl" id="hydro1">
-                    <span class="TxtTtl imageadd"><img src="<?php echo site_url() ?>asset/admin/images/HydroPnematicSystem-Clr.png" width="40" height="80" />
+                    <span class="TxtTtl imageadd"><img loading="lazy" decoding="async" src="<?php echo site_url() ?>asset/admin/images/HydroPnematicSystem-Clr.png" width="40" height="80" />
 					Hydro Pnematic System</span>
                     <?php /*<span class="SctnVw Cllps" id="fpcollapse"></span>*/?>
 				<span class="SctnVw Cllps dev" onclick="device(1112)" id="device1112"></span>
@@ -1445,7 +1445,7 @@ div.DshMnCtnr div.DshBrdLnk div.DshBrdLnkCntr ul.LnkHldr li a.Lnk{
             <?php if(modules::run('Admin/Site/authlink','water_Borewells')){ ?>
             <div class="DshBrdSctn" style="padding: 10px 30px 10px 38px;">
                 <div class="DshBrdSctnTtl" id="borewell">
-                    <span class="TxtTtl imageadd"><img src="<?php echo site_url() ?>asset/demoforall/Images/motor-c.png" width="40" />Borewell Running Hours</span>
+                    <span class="TxtTtl imageadd"><img loading="lazy" decoding="async" src="<?php echo site_url() ?>asset/demoforall/Images/motor-c.png" width="40" />Borewell Running Hours</span>
 					
                     <?php /*<span class="SctnVw Cllps" id="Bwcollapse"></span>*/?>
 					<span class="SctnVw Cllps dev" onclick="device(556)" id="device556"></span>
@@ -1547,7 +1547,7 @@ div.DshMnCtnr div.DshBrdLnk div.DshBrdLnkCntr ul.LnkHldr li a.Lnk{
 			<!-- Ventilator start -->
              <div class="DshBrdSctn" style="padding: 10px 30px 25px 38px;">
                 <div class="DshBrdSctnTtl" id="stp">
-                    <span class="TxtTtl imageadd"><img src="<?php echo site_url() ?>asset/admin/images/STP-Clr.png" width="40" />Sewage Treatment Plant</span>
+                    <span class="TxtTtl imageadd"><img loading="lazy" decoding="async" src="<?php echo site_url() ?>asset/admin/images/STP-Clr.png" width="40" />Sewage Treatment Plant</span>
                    
                     <span class="SctnVw Cllps dev" onclick="device(558)" id="device558"></span>
                      
@@ -1605,7 +1605,7 @@ div.DshMnCtnr div.DshBrdLnk div.DshBrdLnkCntr ul.LnkHldr li a.Lnk{
 			<!-- Boiler meter -->
             <div class="DshBrdSctn" style="padding: 10px 30px 10px 38px;">
                 <div class="DshBrdSctnTtl" id="boilers">
-                    <span class="TxtTtl imageadd"><img src="<?php echo site_url() ?>asset/admin/images/Boilers-Clr.png" width="40" />Boilers</span>
+                    <span class="TxtTtl imageadd"><img loading="lazy" decoding="async" src="<?php echo site_url() ?>asset/admin/images/Boilers-Clr.png" width="40" />Boilers</span>
 					
                     <?php /*<span class="SctnVw Cllps" id="Bwcollapse"></span>*/?>
 					
@@ -1623,7 +1623,7 @@ div.DshMnCtnr div.DshBrdLnk div.DshBrdLnkCntr ul.LnkHldr li a.Lnk{
 					<div class="SctnDtlsHldr">
 					<div class="SldrCntnr">
 					<div class="SctnDtls BorewellHldr">
-					<span class="SctnTtl" style="line-height: 40px;">Boiler 01 <img style="float:right"src="<?php echo site_url() ?>asset/admin/images/Boilers-Clr.png" width="70" />
+					<span class="SctnTtl" style="line-height: 40px;">Boiler 01 <img loading="lazy" decoding="async" style="float:right"src="<?php echo site_url() ?>asset/admin/images/Boilers-Clr.png" width="70" />
 					<br/><span class="status-working">ON</span> 
 					</span>
 					<ul class="SctnDtlsGrdTbl">
@@ -1645,7 +1645,7 @@ div.DshMnCtnr div.DshBrdLnk div.DshBrdLnkCntr ul.LnkHldr li a.Lnk{
 					<div class="SctnDtlsHldr">
 					<div class="SldrCntnr">
 					<div class="SctnDtls BorewellHldr">
-					<span class="SctnTtl" style="line-height: 40px;">Boiler 02 <img style="float:right"src="<?php echo site_url() ?>asset/admin/images/Boilers-Clr.png" width="70" />
+					<span class="SctnTtl" style="line-height: 40px;">Boiler 02 <img loading="lazy" decoding="async" style="float:right"src="<?php echo site_url() ?>asset/admin/images/Boilers-Clr.png" width="70" />
 					<br/><span class="status-stopped">OFF</span> 
 					</span>
 					<ul class="SctnDtlsGrdTbl">
@@ -1668,7 +1668,7 @@ div.DshMnCtnr div.DshBrdLnk div.DshBrdLnkCntr ul.LnkHldr li a.Lnk{
 					<div class="SctnDtlsHldr">
 					<div class="SldrCntnr">
 					<div class="SctnDtls BorewellHldr">
-					<span class="SctnTtl" style="line-height: 40px;">Boiler 03 <img style="float:right"src="<?php echo site_url() ?>asset/admin/images/Boilers-Clr.png" width="70" />
+					<span class="SctnTtl" style="line-height: 40px;">Boiler 03 <img loading="lazy" decoding="async" style="float:right"src="<?php echo site_url() ?>asset/admin/images/Boilers-Clr.png" width="70" />
 					<br/><span class="status-working">ON</span> 
 					</span>
 					<ul class="SctnDtlsGrdTbl">
@@ -1690,7 +1690,7 @@ div.DshMnCtnr div.DshBrdLnk div.DshBrdLnkCntr ul.LnkHldr li a.Lnk{
 					<div class="SctnDtlsHldr">
 					<div class="SldrCntnr">
 					<div class="SctnDtls BorewellHldr">
-					<span class="SctnTtl" style="line-height: 40px;">Boiler 04 <img style="float:right"src="<?php echo site_url() ?>asset/admin/images/Boilers-Clr.png" width="70" />
+					<span class="SctnTtl" style="line-height: 40px;">Boiler 04 <img loading="lazy" decoding="async" style="float:right"src="<?php echo site_url() ?>asset/admin/images/Boilers-Clr.png" width="70" />
 					<br/><span class="status-working">ON</span> 
 					</span>
 					<ul class="SctnDtlsGrdTbl">
@@ -1720,7 +1720,7 @@ div.DshMnCtnr div.DshBrdLnk div.DshBrdLnkCntr ul.LnkHldr li a.Lnk{
             <!-- Hotwater meter -->
             <div class="DshBrdSctn" style="padding: 10px 30px 10px 38px;">
                 <div class="DshBrdSctnTtl" id="hot_water">
-                    <span class="TxtTtl imageadd"><img src="<?php echo site_url() ?>asset/admin/images/HotWaterTanks-Clr.png" width="40" />Hot Water Tanks</span>
+                    <span class="TxtTtl imageadd"><img loading="lazy" decoding="async" src="<?php echo site_url() ?>asset/admin/images/HotWaterTanks-Clr.png" width="40" />Hot Water Tanks</span>
 					
                     <?php /*<span class="SctnVw Cllps" id="Bwcollapse"></span>*/?>
 					<span class="SctnVw Cllps dev" onclick="device(9)" id="device9"></span>
@@ -1738,7 +1738,7 @@ div.DshMnCtnr div.DshBrdLnk div.DshBrdLnkCntr ul.LnkHldr li a.Lnk{
 					<div class="SctnDtlsHldr">
 					<div class="SldrCntnr">
 					<div class="SctnDtls BorewellHldr">
-					<span class="SctnTtl" style="line-height: 45px;">Tank 01 <img style="float:right"src="<?php echo site_url() ?>asset/admin/images/HotWaterTanks-Clr.png" width="60" /></span>
+					<span class="SctnTtl" style="line-height: 45px;">Tank 01 <img loading="lazy" decoding="async" style="float:right"src="<?php echo site_url() ?>asset/admin/images/HotWaterTanks-Clr.png" width="60" /></span>
 					<ul class="SctnDtlsGrdTbl">
 						
 						<li><div class="ClLft">Current Temp</div><div class="ClRgt">92 degrees</div></li><li><div class="ClLft">Avg.Temp.</div><div class="ClRgt">90 degrees</div></li>
@@ -1758,7 +1758,7 @@ div.DshMnCtnr div.DshBrdLnk div.DshBrdLnkCntr ul.LnkHldr li a.Lnk{
 					<div class="SctnDtlsHldr">
 					<div class="SldrCntnr">
 					<div class="SctnDtls BorewellHldr">
-					<span class="SctnTtl" style="line-height: 45px;">Tank 02 <img style="float:right"src="<?php echo site_url() ?>asset/admin/images/HotWaterTanks-Clr.png" width="60" /></span>
+					<span class="SctnTtl" style="line-height: 45px;">Tank 02 <img loading="lazy" decoding="async" style="float:right"src="<?php echo site_url() ?>asset/admin/images/HotWaterTanks-Clr.png" width="60" /></span>
 					<ul class="SctnDtlsGrdTbl">
 						
 						<li><div class="ClLft">Current Temp</div><div class="ClRgt">92 degrees</div></li><li><div class="ClLft">Avg.Temp.</div><div class="ClRgt">90 degrees</div></li>
@@ -1778,7 +1778,7 @@ div.DshMnCtnr div.DshBrdLnk div.DshBrdLnkCntr ul.LnkHldr li a.Lnk{
 					<div class="SctnDtlsHldr">
 					<div class="SldrCntnr">
 					<div class="SctnDtls BorewellHldr">
-					<span class="SctnTtl" style="line-height: 45px;">Tank 03 <img style="float:right"src="<?php echo site_url() ?>asset/admin/images/HotWaterTanks-Clr.png" width="60" /></span>
+					<span class="SctnTtl" style="line-height: 45px;">Tank 03 <img loading="lazy" decoding="async" style="float:right"src="<?php echo site_url() ?>asset/admin/images/HotWaterTanks-Clr.png" width="60" /></span>
 					<ul class="SctnDtlsGrdTbl">
 						
 						<li><div class="ClLft">Current Temp</div><div class="ClRgt">92 degrees</div></li><li><div class="ClLft">Avg.Temp.</div><div class="ClRgt">90 degrees</div></li>
@@ -1798,7 +1798,7 @@ div.DshMnCtnr div.DshBrdLnk div.DshBrdLnkCntr ul.LnkHldr li a.Lnk{
 					<div class="SctnDtlsHldr">
 					<div class="SldrCntnr">
 					<div class="SctnDtls BorewellHldr">
-					<span class="SctnTtl" style="line-height: 45px;">Tank 04 <img style="float:right"src="<?php echo site_url() ?>asset/admin/images/HotWaterTanks-Clr.png" width="60" /></span>
+					<span class="SctnTtl" style="line-height: 45px;">Tank 04 <img loading="lazy" decoding="async" style="float:right"src="<?php echo site_url() ?>asset/admin/images/HotWaterTanks-Clr.png" width="60" /></span>
 					<ul class="SctnDtlsGrdTbl">
 						
 						<li><div class="ClLft">Current Temp</div><div class="ClRgt">92 degrees</div></li><li><div class="ClLft">Avg.Temp.</div><div class="ClRgt">90 degrees</div></li>
@@ -1829,7 +1829,7 @@ div.DshMnCtnr div.DshBrdLnk div.DshBrdLnkCntr ul.LnkHldr li a.Lnk{
 					<div class="SctnDtlsHldr">
 					<div class="SldrCntnr">
 					<div class="SctnDtls BorewellHldr">
-					<span class="SctnTtl" style="line-height: 45px;">Tank 01 <img style="float:right"src="<?php echo site_url() ?>asset/admin/images/HotWaterTanks-Clr.png" width="60" /></span>
+					<span class="SctnTtl" style="line-height: 45px;">Tank 01 <img loading="lazy" decoding="async" style="float:right"src="<?php echo site_url() ?>asset/admin/images/HotWaterTanks-Clr.png" width="60" /></span>
 					<ul class="SctnDtlsGrdTbl">
 						
 						<li><div class="ClLft">Current Temp</div><div class="ClRgt">92 degrees</div></li><li><div class="ClLft">Avg.Temp.</div><div class="ClRgt">90 degrees</div></li>
@@ -1849,7 +1849,7 @@ div.DshMnCtnr div.DshBrdLnk div.DshBrdLnkCntr ul.LnkHldr li a.Lnk{
 					<div class="SctnDtlsHldr">
 					<div class="SldrCntnr">
 					<div class="SctnDtls BorewellHldr">
-					<span class="SctnTtl" style="line-height: 45px;">Tank 02 <img style="float:right"src="<?php echo site_url() ?>asset/admin/images/HotWaterTanks-Clr.png" width="60" /></span>
+					<span class="SctnTtl" style="line-height: 45px;">Tank 02 <img loading="lazy" decoding="async" style="float:right"src="<?php echo site_url() ?>asset/admin/images/HotWaterTanks-Clr.png" width="60" /></span>
 					<ul class="SctnDtlsGrdTbl">
 						
 						<li><div class="ClLft">Current Temp</div><div class="ClRgt">92 degrees</div></li><li><div class="ClLft">Avg.Temp.</div><div class="ClRgt">90 degrees</div></li>
@@ -1869,7 +1869,7 @@ div.DshMnCtnr div.DshBrdLnk div.DshBrdLnkCntr ul.LnkHldr li a.Lnk{
 					<div class="SctnDtlsHldr">
 					<div class="SldrCntnr">
 					<div class="SctnDtls BorewellHldr">
-					<span class="SctnTtl" style="line-height: 45px;">Tank 03 <img style="float:right"src="<?php echo site_url() ?>asset/admin/images/HotWaterTanks-Clr.png" width="60" /></span>
+					<span class="SctnTtl" style="line-height: 45px;">Tank 03 <img loading="lazy" decoding="async" style="float:right"src="<?php echo site_url() ?>asset/admin/images/HotWaterTanks-Clr.png" width="60" /></span>
 					<ul class="SctnDtlsGrdTbl">
 						
 						<li><div class="ClLft">Current Temp</div><div class="ClRgt">92 degrees</div></li><li><div class="ClLft">Avg.Temp.</div><div class="ClRgt">90 degrees</div></li>
@@ -1889,7 +1889,7 @@ div.DshMnCtnr div.DshBrdLnk div.DshBrdLnkCntr ul.LnkHldr li a.Lnk{
 					<div class="SctnDtlsHldr">
 					<div class="SldrCntnr">
 					<div class="SctnDtls BorewellHldr">
-					<span class="SctnTtl" style="line-height: 45px;">Tank 04 <img style="float:right"src="<?php echo site_url() ?>asset/admin/images/HotWaterTanks-Clr.png" width="60" /></span>
+					<span class="SctnTtl" style="line-height: 45px;">Tank 04 <img loading="lazy" decoding="async" style="float:right"src="<?php echo site_url() ?>asset/admin/images/HotWaterTanks-Clr.png" width="60" /></span>
 					<ul class="SctnDtlsGrdTbl">
 						
 						<li><div class="ClLft">Current Temp</div><div class="ClRgt">92 degrees</div></li><li><div class="ClLft">Avg.Temp.</div><div class="ClRgt">90 degrees</div></li>
@@ -2094,29 +2094,44 @@ div.DshMnCtnr div.DshBrdLnk div.DshBrdLnkCntr ul.LnkHldr li a.Lnk{
 <!-- <link rel="stylesheet" href="<?php //echo base_url(); ?>asset/admin/css/StyleSheet_wmd.css"> -->
 
 <script src="https://code.highcharts.com/highcharts.js"></script>
-<script src="https://code.highcharts.com/modules/data.js"></script>
-<script src="https://code.highcharts.com/modules/series-label.js"></script>
-<script src="https://code.highcharts.com/modules/exporting.js"></script>
-<script src="https://code.highcharts.com/modules/export-data.js"></script>
-<script src="https://code.highcharts.com/modules/accessibility.js"></script>
+<!-- Removed for faster load: Highcharts data module was unused. -->
+<!-- Removed for faster load: Highcharts series-label module was unused. -->
+<!-- Removed for faster load: Highcharts exporting module was unused on initial dashboard. -->
+<!-- Removed for faster load: Highcharts export-data module was unused. -->
+<!-- Removed for faster load: Highcharts accessibility module was unused here. -->
 
-<!-- Additional files for the Highslide popup effect -->
-<script src="https://www.highcharts.com/samples/static/highslide-full.min.js"></script>
-<script src="https://www.highcharts.com/samples/static/highslide.config.js" charset="utf-8"></script>
+<!-- Removed unused Highslide sample scripts for faster load. -->
 
 
 <script src="https://code.highcharts.com/highcharts-more.js"></script>
 <script src="https://code.highcharts.com/modules/solid-gauge.js"></script>
 <script>
-     <?php if(modules::run('Admin/Site/authlink','water_Water-Meter')){ ?>
+function runAfterFirstPaint(callback)
+{
+    if ('requestIdleCallback' in window) {
+        requestIdleCallback(callback, { timeout: 1500 });
+    } else {
+        setTimeout(callback, 1);
+    }
+}
 
-        $.ajax({
-        type: 'GET',
-        url: BASE_URL+'Admin/Home/waterMeterData',
-        success: function (data){
-			append(data);
-        }
-    });	
+if (window.Highcharts) {
+    Highcharts.setOptions({
+        chart: { animation: false },
+        plotOptions: { series: { animation: false } }
+    });
+}
+
+     <?php if(modules::run('Admin/Site/authlink','water_Water-Meter')){ ?>
+        runAfterFirstPaint(function () {
+            $.ajax({
+                type: 'GET',
+                url: BASE_URL+'Admin/Home/waterMeterData',
+                success: function (data){
+                    append(data);
+                }
+            });
+        });	
 function append(data){
     var json=JSON.parse(data);
 var content='';
@@ -3329,54 +3344,32 @@ var chartSpeed = Highcharts.chart(speedcontainer2, Highcharts.merge(gaugeOptions
 
 }));
 <?php }?>
-$('.bxslider555').bxSlider({
-        slideWidth: 291,
+runAfterFirstPaint(function () {
+    initDashboardSlider('.bxslider555', 291);
+    initDashboardSlider('.bxslider8', 293);
+    initDashboardSlider('.bxslider9', 350);
+    initDashboardSlider('.bxslider556', 294);
+    initDashboardSlider('.bxslider557', 300);
+    initDashboardSlider('.bxslider558', 350);
+});
+
+function initDashboardSlider(selector, slideWidth)
+{
+    var $slider = $(selector);
+
+    if (!$slider.length || !$slider.children().length || $slider.data('bxSliderLoaded')) {
+        return;
+    }
+
+    $slider.data('bxSliderLoaded', true).bxSlider({
+        slideWidth: slideWidth,
         minSlides: 2,
         maxSlides: 30,
-		touchEnabled: false,
+        touchEnabled: false,
         slideMargin: 0,
-        infiniteLoop:false
+        infiniteLoop: false
     });
-	$('.bxslider8').bxSlider({
-        slideWidth: 293,
-        minSlides: 2,
-        maxSlides: 30,
-		touchEnabled: false,
-        slideMargin: 0,
-        infiniteLoop:false
-    });
-	$('.bxslider9').bxSlider({
-        slideWidth: 350,
-        minSlides: 2,
-        maxSlides: 30,
-		touchEnabled: false,
-        slideMargin: 0,
-        infiniteLoop:false
-    });
-	$('.bxslider556').bxSlider({
-        slideWidth: 294,
-        minSlides: 2,
-        maxSlides: 30,
-		touchEnabled: false,
-        slideMargin: 0,
-        infiniteLoop:false
-    });
-	$('.bxslider557').bxSlider({
-        slideWidth: 300,
-        minSlides: 2,
-        maxSlides: 30,
-		touchEnabled: false,
-        slideMargin: 0,
-        infiniteLoop:false
-    });
-	$('.bxslider558').bxSlider({
-        slideWidth: 350,
-        minSlides: 2,
-        maxSlides: 30,
-		touchEnabled: false,
-        slideMargin: 0,
-        infiniteLoop:false
-    });
+}
 // $('.bxslider555').bxSlider({
   // minSlides: 2,
   // maxSlides: 4,

@@ -108,3 +108,10 @@ $db['default'] = array(
 	'failover' => array(),
 	'save_queries' => TRUE
 );
+
+// Read-only connection used by the Mumbai Data Loss report. Credentials live in the
+// untracked config/report_db.php (copy report_db.example.php). Without it the report
+// falls back to the default connection.
+if (file_exists(__DIR__.'/report_db.php')) {
+	include __DIR__.'/report_db.php';
+}

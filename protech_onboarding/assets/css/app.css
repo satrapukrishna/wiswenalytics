@@ -1,0 +1,27 @@
+/* Protech Devices module layout */
+.po-shell { display: flex; min-height: 100vh; }
+.po-sidebar { width: 230px; flex: 0 0 230px; display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+.po-brand { font-weight: 600; font-size: 1.05rem; }
+.po-sidebar .nav-link { color: rgba(255,255,255,.75); font-size: .92rem; border-left: 3px solid transparent; }
+.po-sidebar .nav-link:hover { color: #fff; background: rgba(255,255,255,.06); }
+.po-sidebar .nav-link.active { color: #fff; background: rgba(255,255,255,.1); border-left-color: #0d6efd; }
+.po-main { flex: 1 1 auto; min-width: 0; }
+.po-topbar { height: 56px; position: sticky; top: 0; z-index: 100; }
+.po-busy { position: fixed; inset: 0; background: rgba(255,255,255,.7); z-index: 2000; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.po-busy.d-none { display: none !important; }
+#alerts { position: relative; }
+.table-sm td, .table-sm th { vertical-align: middle; }
+.table thead th { white-space: nowrap; font-size: .8rem; text-transform: uppercase; color: #6c757d; }
+.po-kpi .card-body { padding: .8rem 1rem; }
+.po-kpi .kpi-value { font-size: 1.6rem; font-weight: 600; line-height: 1.1; }
+.po-kpi .kpi-label { font-size: .78rem; color: #6c757d; text-transform: uppercase; }
+.po-scroll { max-height: 65vh; overflow: auto; }
+.po-scroll thead th { position: sticky; top: 0; background: #f8f9fa; z-index: 1; }
+td.msg { max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sensor-row { cursor: pointer; }
+.sensor-row.table-active td { background: #e7f1ff; }
+.po-chart { position: relative; height: 320px; }
+@media (max-width: 991.98px) {
+  .po-sidebar { position: fixed; left: -240px; z-index: 1050; transition: left .2s; }
+  .po-sidebar.show { left: 0; }
+}

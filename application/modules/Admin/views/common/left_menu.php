@@ -43,6 +43,9 @@
           </a>
           
         </li>
+        <li class="treeview" id="protech_devices">
+          <a href="<?php echo base_url('protech_onboarding/'); ?>"><i class="fa fa-plug"></i> <span>Protech Devices</span></a>
+        </li>
 		<?php //} 
 		}?>
 		<?php if($this->session->userdata('role')!='employee'){?>

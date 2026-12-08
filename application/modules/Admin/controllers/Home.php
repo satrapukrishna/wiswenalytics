@@ -2527,6 +2527,174 @@ private function get_mumbai_hardwares($category)
 
     return $hardwares;
 }
+
+// Mumbai Data Loss report: live + backup tables of protech_bms, read-only.
+function mumbai_data_loss_report()
+{
+    $this->mumbai_data_loss_access();
+    $this->load->model('Data_loss_model');
+
+    $data = [
+        'fromdate'  => $this->input->post('fromdate') ?: date('Y-m-d', strtotime('-6 months')),
+        'todate'    => $this->input->post('todate') ?: date('Y-m-d'),
+        'utility'   => (string) $this->input->post('utility'),
+        'utilities' => ['' => 'All Utilities'] + $this->Data_loss_model->get_utilities(),
+        'error'     => '',
+    ];
+
+    if ($this->input->post()) {
+        try {
+            $data['report'] = $this->mumbai_data_loss_build($data['fromdate'], $data['todate'], $data['utility']);
+        } catch (Exception $e) {
+            $data['error'] = $e->getMessage();
+        }
+    }
+    $this->load->view('mumbai_data_loss_report', $data);
+}
+
+function mumbai_data_loss_export()
+{
+    $this->mumbai_data_loss_access();
+    $this->load->model('Data_loss_model');
+    $this->load->library('Xlsx_writer');
+
+    $from    = $this->input->get('fromdate') ?: date('Y-m-d', strtotime('-6 months'));
+    $to      = $this->input->get('todate') ?: date('Y-m-d');
+    $utility = (string) $this->input->get('utility');
+
+    $sensorCols = ['Utility', 'Location', 'Location Group', 'Meter Name', 'Meter Serial', 'Line'];
+    $sensorTypes = ['s', 's', 's', 's', 's', 's'];
+    $sensorWidths = [18, 26, 14, 22, 12, 10];
+
+    // Every interval is streamed straight into the workbook (millions of rows over 6 months).
+    $xw = $this->xlsx_writer;
+    $iv = $xw->open_sheet('Intervals',
+        array_merge($sensorCols, ['Previous Reading', 'Current Reading', 'Actual Interval (min)', 'Expected Interval (min)',
+            'Difference (min)', 'Missing Readings', 'Status', 'Device Interval ToTime-FromTime (min)',
+            'Device vs Actual Difference (min)', 'Source Table(s)', 'Note']),
+        array_merge($sensorTypes, ['dt', 'dt', 'f2', 'n', 'f2', 'n', 's', 'f2', 'f2', 's', 's']),
+        array_merge($sensorWidths, [20, 20, 12, 12, 12, 10, 10, 16, 16, 30, 26]), 3);
+    $r = $this->mumbai_data_loss_build($from, $to, $utility, function ($i) use ($xw, $iv) {
+        $xw->add_row($iv, [$i['utility'], $i['location'], $i['group'], $i['meter'], $i['serial'], $i['line'],
+            $i['prev'], $i['cur'], $i['actual'], $i['expected'], $i['difference'], $i['missing'], $i['status'],
+            $i['device'], $i['device_diff'], $i['source'], $i['note']]);
+    });
+    $xw->close_sheet($iv);
+
+    $rows = [];
+    foreach ($r['summary'] as $s) {
+        $rows[] = [$s['utility'], $s['location'], $s['group'], $s['meter'], $s['serial'], $s['line'],
+            $s['step'], $s['assumed'] ? 'Assumed' : 'Inferred', $s['expected'], $s['received'], $s['missing'],
+            $s['loss_pct'], $s['gap_count'], $s['longest'], $s['downtime'],
+            $s['avg_interval'], $s['min_interval'], $s['max_interval'],
+            $s['on_time'], $s['early'], $s['delayed'], $s['gap_intervals'], $s['avg_device_diff'],
+            $s['first'], $s['last']];
+    }
+    $this->xlsx_writer->add_sheet('Summary',
+        array_merge($sensorCols, ['Expected Interval (min)', 'Interval Basis', 'Expected Readings', 'Received Readings',
+            'Missing Readings', 'Loss %', 'Gaps', 'Longest Gap (min)', 'Total Downtime (hrs)',
+            'Avg Interval (min)', 'Min Interval (min)', 'Max Interval (min)',
+            'On Time', 'Early', 'Delayed', 'Gap Intervals', 'Avg Device vs Actual Diff (min)',
+            'First Reading', 'Last Reading']),
+        $rows,
+        array_merge($sensorTypes, ['n', 's', 'n', 'n', 'n', 'f2', 'n', 'f2', 'f2', 'f2', 'f2', 'f2', 'n', 'n', 'n', 'n', 'f2', 'dt', 'dt']),
+        array_merge($sensorWidths, [12, 12, 12, 12, 12, 10, 8, 14, 14, 12, 12, 12, 10, 10, 10, 10, 16, 20, 20]), 1);
+
+    $rows = [];
+    foreach ($r['gaps'] as $g) {
+        $rows[] = [$g['utility'], $g['location'], $g['group'], $g['meter'], $g['serial'], $g['line'],
+            $g['gap_start'], $g['gap_end'], $g['duration'], $g['step'], $g['missing'], $g['note']];
+    }
+    $this->xlsx_writer->add_sheet('Gap Details',
+        array_merge($sensorCols, ['Gap Start (last reading)', 'Gap End (next reading)', 'Duration (min)',
+            'Expected Interval (min)', 'Missing Readings', 'Note']),
+        $rows,
+        array_merge($sensorTypes, ['dt', 'dt', 'f2', 'n', 'n', 's']),
+        array_merge($sensorWidths, [22, 22, 14, 12, 12, 22]), 2);
+
+    $rows = [];
+    foreach ($r['daily'] as $d) {
+        $rows[] = [$d['utility'], $d['location'], $d['group'], $d['meter'], $d['serial'], $d['line'],
+            $d['date'], $d['expected'], $d['received'], $d['missing'], $d['loss_pct']];
+    }
+    $this->xlsx_writer->add_sheet('Daily Loss',
+        array_merge($sensorCols, ['Date', 'Expected', 'Received', 'Missing', 'Loss %']),
+        $rows,
+        array_merge($sensorTypes, ['d', 'n', 'n', 'n', 'f2']),
+        array_merge($sensorWidths, [12, 10, 10, 10, 10]), 4);
+
+    $rows = [
+        ['Report period', $r['from'].' to '.$r['to']],
+        ['Utility filter', $r['utility'] !== '' ? $r['utility'] : 'All'],
+        ['Generated (IST)', $r['generated']],
+        ['Rows read (all tables)', $r['raw_rows']],
+        ['Unique readings after merge', $r['unique_rows']],
+        ['Duplicates removed', $r['duplicates']],
+        ['Intervals listed', array_sum($r['intervals']).' ('.implode(', ', array_map(function ($k, $v) {
+            return $k.': '.$v;
+        }, array_keys($r['intervals']), $r['intervals'])).')'],
+        ['Days with no data in any table', $r['uncovered'] ? count($r['uncovered']).': '.implode(', ', $r['uncovered']) : 'None - full period covered'],
+        ['', ''],
+        ['Source table', 'Label / Table range / Rows in period / Days in period / Period first-last'],
+    ];
+    foreach ($r['coverage'] as $c) {
+        $rows[] = [$c['table'], $c['exists']
+            ? $c['label'].' | table '.($c['table_from'] ?: '-').' to '.($c['table_to'] ?: '-')
+              .' | '.$c['rows'].' rows | '.$c['days'].' days | '.($c['period_from'] ?: '-').' to '.($c['period_to'] ?: '-')
+            : $c['label'].' | TABLE NOT FOUND'];
+    }
+    $this->xlsx_writer->add_sheet('Coverage', ['Item', 'Value'], $rows, ['s', 's'], [44, 120], 5);
+
+    $tables = array_keys($r['tables']);
+    $rows = [];
+    foreach ($r['day_cov'] as $d) {
+        $row = [$d['date']];
+        foreach ($tables as $t) $row[] = $d[$t];
+        $row[] = $d['unique'];
+        $rows[] = $row;
+    }
+    $headers = ['Date'];
+    foreach ($tables as $t) $headers[] = $r['tables'][$t]['label'].' rows';
+    $headers[] = 'Unique readings';
+    $this->xlsx_writer->add_sheet('Daily Coverage', $headers, $rows,
+        array_merge(['d'], array_fill(0, count($tables) + 1, 'n')), array_merge([12], array_fill(0, count($tables) + 1, 24)), 6);
+
+    $file = tempnam(sys_get_temp_dir(), 'dlr');
+    $this->xlsx_writer->save($file);
+    $name = 'Mumbai_Data_Loss_Report_'.$from.'_to_'.$to.'.xlsx';
+    header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    header('Content-Disposition: attachment; filename="'.$name.'"');
+    header('Content-Length: '.filesize($file));
+    header('Cache-Control: max-age=0');
+    readfile($file);
+    @unlink($file);
+    exit;
+}
+
+private function mumbai_data_loss_access()
+{
+    if ($this->session->userdata('user_id') != 27 && $this->session->userdata('created_by') != 26) {
+        show_error('You are not allowed to view this report.', 403);
+    }
+}
+
+// Cached for 30 min for the on-screen view. With $on_interval (the Excel export) the report
+// is always rebuilt, since the per-interval rows are streamed and not cached.
+private function mumbai_data_loss_build($from, $to, $utility, callable $on_interval = null)
+{
+    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $from) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $to) || $from > $to) {
+        throw new InvalidArgumentException('Invalid date range.');
+    }
+    set_time_limit(0);
+    $cache = sys_get_temp_dir().'/mumbai_dlr_'.md5($from.'|'.$to.'|'.$utility).'.ser';
+    if (!$on_interval && is_file($cache) && filemtime($cache) > time() - 1800) {
+        $r = @unserialize(file_get_contents($cache));
+        if (is_array($r)) return $r;
+    }
+    $r = $this->Data_loss_model->build_report($from, $to, $utility, $on_interval);
+    @file_put_contents($cache, serialize($r));
+    return $r;
+}
 	function all_reports_mumbai22(){
 		//echo "<pre>";print_r($_POST);exit();
 		$this->load->model('Hardware_model');

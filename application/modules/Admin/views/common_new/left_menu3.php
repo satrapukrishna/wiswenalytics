@@ -73,6 +73,7 @@
                         
                     
                         <a href="<?php echo site_url('Admin/Home/all_reports_mumbai') ?>" class="Lnk Arr" id="reportss"><img src="<?php echo site_url() ?>asset/admin/img/reports-img.png" width="20px"/> <span class="Txt">Reports</span></a>
+                        <a href="<?php echo site_url('Admin/Home/mumbai_data_loss_report') ?>" class="Lnk Arr" id="dataloss"><img src="<?php echo site_url() ?>asset/admin/img/reports-img.png" width="20px"/> <span class="Txt">Data Loss Report</span></a>
                         <?php } if($this->session->userdata('created_by')==34){?>
                         
                     

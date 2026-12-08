@@ -1,0 +1,6 @@
+config/database.php
+config/api_config.php
+config/app_config.local.php
+logs/*
+!logs/.htaccess
+config/client.php

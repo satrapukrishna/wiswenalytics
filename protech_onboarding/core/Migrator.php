@@ -397,11 +397,14 @@ class Migrator
         return $problems;
     }
 
-    /** @return array logical => physical, for baseline tables that do not exist */
-    public function missingTables()
+    /**
+     * @param bool $all false: baseline tables only (what 0001 creates); true: every table known to Schema
+     * @return array logical => physical, for tables that do not exist
+     */
+    public function missingTables($all = false)
     {
         $out = [];
-        foreach (array_keys(Schema::TABLES) as $logical) {
+        foreach ($all ? array_keys(Schema::TABLES) : Schema::BASELINE_TABLES as $logical) {
             if (!$this->hasTable($logical)) {
                 $out[$logical] = $this->physical($logical);
             }

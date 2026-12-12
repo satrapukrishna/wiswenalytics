@@ -1,7 +1,16 @@
 <?php
 require __DIR__ . '/../core/bootstrap.php';
+$stores = po_app('onboarding')->stores();
+// Store codes used only by dummy devices (value "code:XXX")
+$known = array_column($stores, 'StoreCode');
+foreach (po_app('dummy')->storeCodes() as $code) {
+    if (!in_array($code, $known, true)) {
+        $stores[] = ['StoreCodeID' => 'code:' . $code, 'StoreCode' => $code, 'StoreName' => 'dummy devices only'];
+    }
+}
 $init = [
-    'stores'      => po_app('onboarding')->stores(),
+    'stores'      => $stores,
+    'kind'        => strtoupper((string) po_get('kind', 'ALL')),
     'categories'  => po_app('categories')->all(true),
     'deviceTypes' => po_app('device_types')->all(true),
     'store'       => po_get('store'),
@@ -21,13 +30,16 @@ po_layout_start('Sensor Monitor', 'monitor', ['js' => ['monitor.js'], 'chart' =>
     <div class="col-6 col-md-2"><label class="form-label small mb-0">Store</label><select class="form-select form-select-sm" id="fStore"></select></div>
     <div class="col-6 col-md-2"><label class="form-label small mb-0">Category</label><select class="form-select form-select-sm" id="fCategory"></select></div>
     <div class="col-6 col-md-2"><label class="form-label small mb-0">Device type</label><select class="form-select form-select-sm" id="fType"></select></div>
-    <div class="col-6 col-md-4"><label class="form-label small mb-0">Device</label><select class="form-select form-select-sm" id="fDevice"></select></div>
+    <div class="col-6 col-md-1"><label class="form-label small mb-0">Devices</label><select class="form-select form-select-sm" id="fKind" title="Actual = Protech hardware, Dummy = simulated">
+      <option value="ALL">All</option><option value="ACTUAL">Actual</option><option value="DUMMY">Dummy</option></select></div>
+    <div class="col-6 col-md-3"><label class="form-label small mb-0">Device</label><select class="form-select form-select-sm" id="fDevice"></select></div>
     <div class="col-12 col-md-2 d-flex gap-1">
       <button class="btn btn-sm btn-outline-secondary flex-fill" id="btnRefresh" title="Refresh"><i class="bi bi-arrow-clockwise"></i> Refresh</button>
       <button class="btn btn-sm btn-success" id="btnExportDevice" title="Excel: every sensor of this device for the selected period" disabled><i class="bi bi-file-earmark-excel"></i></button>
     </div>
   </div>
-  <div class="small text-muted mt-1">ONLINE ≤ <?= (int) $init['online'] ?> min since the last reading · OFFLINE ≤ <?= round($init['offline'] / 60) ?> h · otherwise DISCONNECTED. The table refreshes every minute.</div>
+  <div class="small text-muted mt-1">ONLINE ≤ <?= (int) $init['online'] ?> min since the last reading · OFFLINE ≤ <?= round($init['offline'] / 60) ?> h · otherwise DISCONNECTED. The table refreshes every minute.
+    Dummy devices (<span class="badge text-bg-dark">DUMMY</span>) are simulated: their reading source shows whether a value is the default, a manual value or a mapped sensor's reading.</div>
 </div>
 
 <div class="card mb-3">
@@ -37,8 +49,8 @@ po_layout_start('Sensor Monitor', 'monitor', ['js' => ['monitor.js'], 'chart' =>
   </div>
   <div class="table-responsive" style="max-height:40vh">
     <table class="table table-sm table-hover mb-0" id="liveTable">
-      <thead><tr><th>Sensor</th><th>Meter</th><th>Line</th><th>Type</th><th class="text-end">Latest</th><th>UOM</th><th>Last received</th><th>No data for</th><th>Status</th></tr></thead>
-      <tbody><tr><td colspan="9" class="text-center text-muted py-3">No device selected.</td></tr></tbody>
+      <thead><tr><th>Sensor</th><th>Meter</th><th>Line</th><th>Type</th><th class="text-end">Latest</th><th>UOM</th><th>Reading source</th><th>Last updated</th><th>No data for</th><th>Status</th></tr></thead>
+      <tbody><tr><td colspan="10" class="text-center text-muted py-3">No device selected.</td></tr></tbody>
     </table>
   </div>
 </div>

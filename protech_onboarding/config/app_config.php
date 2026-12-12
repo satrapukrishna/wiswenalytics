@@ -61,6 +61,14 @@ return [
         'page_size'             => 100,
     ],
 
+    // ------------------------------------------- Dummy devices / virtual sensors
+    // Simulation only: stored in newbms_protech_dummy_* tables, never sent to Protech.
+    'dummy' => [
+        'snapshot_minutes'      => 5,    // cron/dummy_snapshot_cron.php records every dummy sensor this often
+        'retention_days'        => 90,   // dummy reading history kept this long
+        'default_stale_minutes' => 120,  // mapped real sensor counts as unavailable when its reading is older
+    ],
+
     // ------------------------------------------- Onboarding type suggestions
     // Ordered rules; first match wins. 'field' is a Protech row field.
     // 'sensor_type' = newbms_device_sensor_types.SensorTypeCode, 'device_type' = newbms_devicetypes.DeviceTypeCode.

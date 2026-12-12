@@ -49,8 +49,9 @@ if (!po_cli_print_check($check)) {
 $existing = $m->prefixTables();
 $missing = $m->missingTables();
 if (isset($opt['check'])) {
+    $missingAll = $m->missingTables(true);
     foreach (Schema::TABLES as $logical => $base) {
-        printf("  %-7s %s\n", isset($missing[$logical]) ? 'MISSING' : 'ok', $prefix . $base);
+        printf("  %-7s %s\n", isset($missingAll[$logical]) ? 'MISSING' : 'ok', $prefix . $base);
     }
     $pending = $m->pending();
     printf("\nSchema version %d of %d.%s\n", $m->schemaVersion(), $m->codeVersion(), $pending ? ' ' . count($pending) . ' migration(s) pending.' : '');
@@ -97,5 +98,5 @@ if (!$db->value("SELECT 1 FROM {vendors} WHERE VendorCode = 'PROTECH'")) {
     echo "  add     PROTECH vendor\n";
 }
 
-printf("\nDone: %d table(s) created, %d already present. Schema version %d of %d.\n",
-    count($missing), count(Schema::TABLES) - count($missing), $m->schemaVersion(), $m->codeVersion());
+printf("\nDone: %d baseline table(s) created, %d already present. Schema version %d of %d.\n",
+    count($missing), count(Schema::BASELINE_TABLES) - count($missing), $m->schemaVersion(), $m->codeVersion());

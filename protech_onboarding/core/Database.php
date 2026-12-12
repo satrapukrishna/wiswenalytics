@@ -119,8 +119,12 @@ class Database
             ' WHERE `' . $this->ident($pkColumn) . '` = ?', $params)->rowCount();
     }
 
+    /** Run $fn in a transaction; when one is already open, $fn joins it (the outer call commits / rolls back). */
     public function transaction(callable $fn)
     {
+        if ($this->pdo->inTransaction()) {
+            return $fn($this);
+        }
         $this->pdo->beginTransaction();
         try {
             $result = $fn($this);

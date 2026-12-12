@@ -53,6 +53,7 @@ Every table name is `{table_prefix}` + a NIFT base name, for example with `nift_
 | `newbms_protech_sync_runs` | sync/rollup/purge runs with counts | this module |
 | `newbms_protech_cron_runs` | cron executions | this module |
 | `newbms_protech_migrations` | applied schema migrations (version history) | this module |
+| `newbms_protech_dummy_devices`, `…_dummy_sensors`, `…_virtual_mappings`, `…_dummy_readings` | dummy devices and virtual sensors (simulation only, migration 0002) | this module |
 
 The NIFT tables are column-for-column the NIFT Mumbai definitions. Like NIFT there are no foreign keys; relations
 are kept by IDs, unique keys and transactions. The installer never ALTERs or DROPs a table.
@@ -91,6 +92,8 @@ log at `LastTxnDate` (falling back to the daily `LatestValue`); `CreatedBy`/`Upd
    - Linux: `* * * * * php /path/to/wiswenalytics/protech_onboarding/cron/protech_sync_cron.php --quiet`
    - Windows/XAMPP: create a Task Scheduler task that runs every minute:
      `C:\xampp\php\php.exe C:\xampp\htdocs\wiswenalytics\protech_onboarding\cron\protech_sync_cron.php --quiet`
+   - Only if you use dummy devices, also schedule `cron/dummy_snapshot_cron.php --quiet` every minute (records
+     their values every `dummy.snapshot_minutes`). It is a separate job and never touches the Protech sync.
 5. **Open the module.** Log in to Wenalytics as superadmin and click **Protech Devices** in the left menu, or open
    `/<wenalytics>/protech_onboarding/`.
 
@@ -211,6 +214,53 @@ to the module path).
 The **Sync Logs** page shows the runs (`newbms_protech_sync_runs`), cron executions (`newbms_protech_cron_runs`),
 Protech calls (`newbms_api_pull_batches`) and errors (`newbms_cronlogs`).
 
+## Dummy devices & virtual sensors
+Menu **Dummy Devices** (`dummy/`) creates devices and sensors with no Protech hardware behind them, for testing,
+demos and simulation.
+
+- **Where they live:** only in `newbms_protech_dummy_devices`, `…_dummy_sensors`, `…_virtual_mappings` and
+  `…_dummy_readings` (migration `0002`).
+  - The Protech sync, rollup, API client, reports and configuration export never read these tables, so dummy
+    devices are never sent to Protech.
+  - The dummy code never writes to the shared `newbms_*` tables. Real readings are only read, as mapping sources.
+- **Devices:** fields are store code (an existing Protech store or any code such as `DEMO1`), name, station ID,
+  category, device type, description and status.
+  - Codes are generated as `DMY-<store>-0001`.
+  - Every record has `IsDummy = 1` and is shown with a **DUMMY** badge.
+- **Sensors:** fields are name, sensor type, meter number, line number, parameter, default value, unit, min, max
+  and status. The quick-add box takes several sensors at once, one per line (`Name, Default, Unit, Min, Max`).
+- **Where a sensor's value comes from** (shown everywhere as a source badge):
+
+  | Source | Value |
+  |---|---|
+  | `DEFAULT` | the configured default value |
+  | `MANUAL` | the last value entered under **Manual Reading Update** (the default until one is entered) |
+  | `MAPPED` | the reading of a mapped source sensor (see **Mappings** below) |
+  | `FALLBACK` | the sensor's fallback value, used when the mapped source is unavailable and the fallback is switched on |
+  | `UNAVAILABLE` | the mapped source is unavailable and there is no fallback |
+
+  A mapped source is unavailable when the mapping is disabled, or the source is inactive, missing or older than
+  the mapping's stale limit (default 120 min).
+  Values outside min … max are flagged in red. Default, fallback and manual values outside the range are refused.
+- **Mappings** (Virtual Sensor Mapping):
+  - **Source and destination:** the source is another dummy sensor or an existing onboarded sensor; the
+    destination is a dummy sensor.
+  - **Methods:** *direct* passes the value through; *transformation* computes value × multiplier + offset, with an
+    optional clamp to the sensor's min/max.
+  - **Controls:** each mapping can be enabled or disabled. A live preview shows the resulting value before saving.
+  - **Map a whole device:** pairs sensors with the same name and line, with a preview first.
+  - **Cycles:** circular mappings (A → B → A, including longer loops) are refused.
+- **Monitoring:**
+  - **Dummy Device Monitor:** current value, source and last update, with a history chart per sensor.
+  - **Sensor Monitor:** has a *Devices: All / Actual / Dummy* filter. Dummy devices appear under their store code
+    with a reading-source column. Reports and Excel exports stay real-data-only.
+- **History:**
+  - **What is recorded:** every manual update, plus a snapshot of every active dummy sensor each
+    `dummy.snapshot_minutes`, taken by `cron/dummy_snapshot_cron.php` or the *Record snapshot now* button.
+  - **Retention:** history older than `dummy.retention_days` (default 90) is deleted.
+- **Deleting a dummy device:** also removes its sensors, mappings and history. It is refused while a sensor of
+  another dummy device still uses one of its sensors as a mapping source.
+
 ## Command line
 ```
 php cron/protech_sync_cron.php                       # normal run (respects the interval)
@@ -218,6 +268,7 @@ php cron/protech_sync_cron.php --force               # run now
 php cron/protech_sync_cron.php --store=0003 --date=2026-12-07   # re-sync one store/date
 php cron/protech_sync_cron.php --rollup=2026-12-07 [--store=0003]  # (re)build daily rows for a date
 php cron/sync_status.php                             # health JSON; exit 1 when the cron is late/failing
+php cron/dummy_snapshot_cron.php [--force] [--quiet] # record dummy / virtual sensor values (separate job)
 php database/install.php [--check|--sql] [--prefix=..] [--database=..]
 php database/migrate.php [status|check|up|sql] [--allow-shared] [--backup-dir=..|--no-backup] [--dry-run] [--to=N]
 php database/config_transfer.php export|import ...
@@ -231,11 +282,12 @@ php database/config_transfer.php export|import ...
 | Folder | Contents |
 |---|---|
 | `core/` | bootstrap, table map (`Schema.php`), PDO wrapper with prefix, migration runner (`Migrator.php`), auth/session bridge, layout |
-| `models/` | onboarding, categories, device types, devices, sensors, monitor, reports, logs |
-| `libraries/` | Protech API client, row processing + daily aggregation, sync, rollup, xlsx writer, configuration export/import |
+| `models/` | onboarding, categories, device types, devices, sensors, monitor, reports, logs, dummy devices, virtual mappings |
+| `libraries/` | Protech API client, row processing + daily aggregation, sync, rollup, xlsx writer, configuration export/import, dummy value resolution |
 | `dashboard/`, `onboarding/`, `categories/`, `device_types/`, `sensors/`, `sensor_monitor/`, `reports/` | pages and their JSON endpoints |
 | `api/` | manual sync/rollup, raw Protech preview, key-protected device API |
-| `cron/` | the cron job and health check |
+| `cron/` | the cron job, health check and dummy snapshot job |
+| `dummy/` | Dummy Device Management (dummy devices, sensors, virtual mappings, manual values, monitor) |
 | `database/` | `tables.sql` (baseline) and `seed.sql` templates, `migrations/`, `install.php`, `migrate.php`, `config_transfer.php` |
 | `system/` | read-only Database page and configuration download |
 | `assets/` | CSS/JS (Bootstrap 5, Chart.js and Bootstrap Icons from CDN) |

@@ -17,6 +17,7 @@ function po_nav_items()
         'reports'      => ['Reports',        'reports/',           'file-earmark-spreadsheet'],
         'categories'   => ['Categories',     'categories/',        'tags'],
         'device_types' => ['Device Types',   'device_types/',      'diagram-3'],
+        'dummy'        => ['Dummy Devices',  'dummy/',             'box'],
         'logs'         => ['Sync Logs',      'dashboard/sync_logs.php', 'journal-text'],
         'system'       => ['Database',       'system/',            'database-gear'],
     ];

@@ -27,10 +27,23 @@ class Schema
         'sync_runs'      => 'newbms_protech_sync_runs',
         'cron_runs'      => 'newbms_protech_cron_runs',
         'migrations'     => 'newbms_protech_migrations',
+        // Dummy devices / virtual sensors (simulation only; never mixed with real Protech data)
+        'dummy_devices'    => 'newbms_protech_dummy_devices',
+        'dummy_sensors'    => 'newbms_protech_dummy_sensors',
+        'virtual_mappings' => 'newbms_protech_virtual_mappings',
+        'dummy_readings'   => 'newbms_protech_dummy_readings',
     ];
 
+    /**
+     * Tables of the frozen baseline (database/tables.sql = schema version 1, migration 0001).
+     * Tables added later are created by their own migration, never by the baseline.
+     */
+    const BASELINE_TABLES = ['vendors', 'stores', 'categories', 'device_types', 'devices', 'meters', 'sensor_types', 'sensors',
+        'logs_today', 'logs_daily', 'api_batches', 'api_payloads', 'cronlogs', 'protech_stores', 'sync_runs', 'cron_runs', 'migrations'];
+
     /** Tables owned by this module. All others are shared NIFT BMS tables (additive changes only). */
-    const MODULE_TABLES = ['protech_stores', 'sync_runs', 'cron_runs', 'migrations'];
+    const MODULE_TABLES = ['protech_stores', 'sync_runs', 'cron_runs', 'migrations',
+        'dummy_devices', 'dummy_sensors', 'virtual_mappings', 'dummy_readings'];
 
     public static function isModuleTable($logical)
     {

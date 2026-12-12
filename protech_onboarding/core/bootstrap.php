@@ -101,6 +101,9 @@ function po_app($name)
         case 'monitor':     $s[$name] = new Sensor_monitor_model(po_app('db'), po_config('monitor', [])); break;
         case 'reports':     $s[$name] = new Report_model(po_app('db'), po_app('monitor')); break;
         case 'sync':        $s[$name] = new Sync_service(po_app('db'), po_app('protech'), po_app('logs'), po_app('onboarding'), po_config('cron', [])); break;
+        case 'dummy':       $s[$name] = new Dummy_device_model(po_app('db')); break;
+        case 'mappings':    $s[$name] = new Virtual_mapping_model(po_app('db'), po_config('dummy', [])); break;
+        case 'dummy_readings': $s[$name] = new Dummy_reading_service(po_app('db'), po_config('dummy', []), po_app('monitor')); break;
         case 'rollup':      $s[$name] = new Rollup_service(po_app('db'), po_app('logs'), po_config('cron', [])); break;
         default: throw new InvalidArgumentException("Unknown service $name");
     }

@@ -8,6 +8,7 @@
     $('fStore').innerHTML = PO.options(INIT.stores, 'StoreCodeID', function (s) { return s.StoreCode + (s.StoreName ? ' · ' + s.StoreName : ''); }, INIT.store, 'Choose store…');
     $('fCategory').innerHTML = PO.options(INIT.categories, 'CategoryID', 'CategoryName', '', 'All');
     fillTypes();
+    if (['ALL', 'ACTUAL', 'DUMMY'].indexOf(INIT.kind) >= 0) $('fKind').value = INIT.kind;
     if (!INIT.store && INIT.stores.length === 1) $('fStore').value = INIT.stores[0].StoreCodeID;
   }
   function fillTypes() {
@@ -19,20 +20,23 @@
     var store = $('fStore').value;
     $('fDevice').innerHTML = '<option value="">' + (store ? 'Loading…' : 'Choose a store first') + '</option>';
     if (!store) { showDevice(null); return Promise.resolve(); }
-    return PO.api('sensor_monitor/today_data.php', undefined, { store: store, category: $('fCategory').value, type: $('fType').value }).then(function (d) {
+    return PO.api('sensor_monitor/today_data.php', undefined, { store: store, category: $('fCategory').value, type: $('fType').value, kind: $('fKind').value }).then(function (d) {
       $('fDevice').innerHTML = PO.options(d.devices, 'DeviceID', function (x) {
-        return x.DeviceName + ' (' + x.DeviceCode + ') · ' + x.SensorCount + ' sensors';
+        return (x.Kind === 'DUMMY' ? '[DUMMY] ' : '') + x.DeviceName + ' (' + x.DeviceCode + ') · ' + x.SensorCount + ' sensors';
       }, selectId, d.devices.length ? 'Choose device…' : 'No active devices');
       if (selectId && $('fDevice').value) loadStatus(); else showDevice(null);
     }).catch(PO.fail('Devices'));
   }
 
+  function isDummy(x) { return !!x && x.Kind === 'DUMMY'; }
+
   function showDevice(d) {
     st.device = d;
-    $('btnExportDevice').disabled = !d;
+    $('btnExportDevice').disabled = !d || isDummy(d);
+    $('btnExportDevice').title = isDummy(d) ? 'Excel export is for real devices only' : 'Excel: every sensor of this device for the selected period';
     if (!d) {
       $('devTitle').textContent = 'Choose a store and device'; $('devStatus').innerHTML = ''; $('devSummary').textContent = '';
-      $('liveTable').querySelector('tbody').innerHTML = '<tr><td colspan="9" class="text-center text-muted py-3">No device selected.</td></tr>';
+      $('liveTable').querySelector('tbody').innerHTML = '<tr><td colspan="10" class="text-center text-muted py-3">No device selected.</td></tr>';
       $('detail').classList.add('d-none');
     }
   }
@@ -43,16 +47,18 @@
     return PO.api('sensor_monitor/today_data.php', undefined, { device: id }).then(function (d) {
       showDevice(d.device);
       $('devTitle').textContent = d.device.DeviceName + ' · ' + d.device.DeviceCode;
-      $('devStatus').innerHTML = PO.badge(d.device.ConnectivityStatus) + ' <span class="small text-muted">' + esc(d.device.LastUpdatedText) + '</span>';
+      $('devStatus').innerHTML = PO.kindBadge(isDummy(d.device) ? 'DUMMY' : 'ACTUAL') + ' ' + PO.badge(d.device.ConnectivityStatus) + ' <span class="small text-muted">' + esc(d.device.LastUpdatedText) + '</span>';
       var s = d.summary;
-      $('devSummary').textContent = s.Sensors + ' sensors · ' + s.Online + ' online · ' + s.Offline + ' offline · ' + s.Disconnected + ' disconnected · server ' + d.serverTime;
-      $('liveTable').querySelector('tbody').innerHTML = !d.sensors.length ? '<tr><td colspan="9" class="text-center text-muted py-3">No active sensors.</td></tr>' :
+      $('devSummary').textContent = s.Sensors + ' sensors · ' + (isDummy(d.device) ? s.Simulated + ' simulated · ' + s.Offline + ' on fallback · ' + s.Disconnected + ' unavailable' :
+        s.Online + ' online · ' + s.Offline + ' offline · ' + s.Disconnected + ' disconnected') + ' · server ' + d.serverTime;
+      $('liveTable').querySelector('tbody').innerHTML = !d.sensors.length ? '<tr><td colspan="10" class="text-center text-muted py-3">No active sensors.</td></tr>' :
         d.sensors.map(function (x) {
+          var src = isDummy(x) ? PO.sourceBadge(x.ReadingSource, x.SourceRef || '') + (x.SourceRef ? '<div class="small text-muted text-truncate" style="max-width:220px">' + esc(x.SourceRef) + '</div>' : '') : PO.sourceBadge('LIVE', 'Protech reading');
           return '<tr class="sensor-row' + (st.sensor && String(st.sensor.SensorID) === String(x.SensorID) ? ' table-active' : '') + '" data-id="' + x.SensorID + '">' +
-            '<td><strong>' + esc(x.Label) + '</strong></td>' +
+            '<td><strong>' + esc(x.Label) + '</strong>' + (isDummy(x) ? ' ' + PO.kindBadge('DUMMY') : '') + '</td>' +
             '<td class="small">' + esc(x.MeterName || x.MeterSerial) + '<div class="text-muted">' + esc(x.LocationName) + '</div></td>' +
             '<td>' + esc(x.LineName) + '</td><td class="small">' + esc(x.SensorType || '–') + '</td>' +
-            '<td class="text-end">' + PO.num(x.LastReading) + '</td><td>' + esc(x.UomName) + '</td>' +
+            '<td class="text-end' + (x.OutOfRange ? ' text-danger fw-semibold' : '') + '">' + PO.num(x.LastReading) + '</td><td>' + esc(x.UomName) + '</td><td>' + src + '</td>' +
             '<td class="small text-nowrap">' + esc(x.LastTxnDate || '–') + '<div class="text-muted">' + esc(x.LastUpdatedText) + '</div></td>' +
             '<td class="small">' + esc(x.NoDataFor) + '</td><td>' + PO.badge(x.ConnectivityStatus) + '</td></tr>';
         }).join('');
@@ -81,9 +87,14 @@
     PO.busy(true, 'Loading readings…');
     return PO.api('sensor_monitor/' + ep, undefined, rangeQuery()).then(function (d) {
       st.data = d; st.sensor = d.sensor; st.page = 1;
-      var s = d.sensor, sm = d.summary;
+      var s = d.sensor, sm = d.summary, dummy = isDummy(s);
+      // Dummy sensors: history comes from recorded snapshots; no daily summary / Excel (real data only).
+      document.querySelector('#detail [data-tab="history"]').parentNode.classList.toggle('d-none', dummy);
+      $('btnExportSensor').classList.toggle('d-none', dummy);
+      $('readTable').querySelector('thead th:last-child').textContent = dummy ? 'Reading source' : 'Missing data before';
+      if (dummy && st.tab === 'history') document.querySelector('#detail [data-tab="chart"]').click();
       $('sTitle').textContent = s.Label + (s.UomName ? ' (' + s.UomName + ')' : '') + ' · ' + d.filters.fromDate + (d.filters.toDate !== d.filters.fromDate ? ' → ' + d.filters.toDate : '');
-      $('sStatus').innerHTML = PO.badge(s.ConnectivityStatus);
+      $('sStatus').innerHTML = PO.badge(s.ConnectivityStatus) + (dummy ? ' ' + PO.kindBadge('DUMMY') + ' ' + PO.sourceBadge(s.ReadingSource, s.SourceRef || '') : '');
       var stat = function (label, val, cls) { return '<div class="col-6 col-md-3 col-xl"><div class="border rounded px-2 py-1 h-100"><div class="text-muted">' + esc(label) + '</div><div class="fw-semibold ' + (cls || '') + '">' + val + '</div></div></div>'; };
       $('stats').innerHTML =
         stat('Readings', PO.num(sm.Readings, 0)) +
@@ -127,7 +138,8 @@
     $('readTable').querySelector('tbody').innerHTML = !rows.length ? '<tr><td colspan="5" class="text-center text-muted py-3">No readings in this period.</td></tr>' :
       rows.slice(start, start + size).map(function (r, i) {
         return '<tr' + (r.MissingMinutes ? ' class="table-warning"' : '') + '><td class="text-muted">' + (start + i + 1) + '</td><td>' + esc(r.TxnDate) +
-          '</td><td class="text-end">' + PO.num(r.Reading) + '</td><td class="text-end">' + PO.num(r.Consumption) + '</td><td>' + esc(r.MissingText) + '</td></tr>';
+          '</td><td class="text-end">' + PO.num(r.Reading) + '</td><td class="text-end">' + PO.num(r.Consumption) + '</td><td>' +
+          (r.Source ? PO.sourceBadge(r.Source, r.SourceRef || '') : esc(r.MissingText)) + '</td></tr>';
       }).join('');
     $('pager').innerHTML = rows.length <= size ? '<span class="text-muted">' + rows.length + ' readings, newest first</span>' :
       '<button class="btn btn-sm btn-outline-secondary" data-p="' + (st.page - 1) + '"' + (st.page === 1 ? ' disabled' : '') + '>‹ Newer</button>' +
@@ -160,6 +172,7 @@
   $('fStore').onchange = function () { loadDevices(); };
   $('fCategory').onchange = function () { fillTypes(); loadDevices(); };
   $('fType').onchange = function () { loadDevices(); };
+  $('fKind').onchange = function () { loadDevices(); };
   $('fDevice').onchange = function () { st.sensor = null; $('detail').classList.add('d-none'); loadStatus(); };
   $('btnRefresh').onclick = function () { loadStatus(); if (st.sensor && st.data) loadReadings(); };
   $('liveTable').addEventListener('click', function (ev) { var tr = ev.target.closest('tr.sensor-row'); if (tr) openSensor(tr.dataset.id); });

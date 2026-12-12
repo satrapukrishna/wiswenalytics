@@ -4,6 +4,9 @@ require __DIR__ . '/../core/bootstrap.php';
 
 po_api(function () {
     Auth::closeSession();
+    if (Dummy_device_model::dummyId(po_get('sensor')) !== null) {
+        return ['sensor' => null, 'rows' => [], 'note' => 'Daily summaries exist only for real sensors'];
+    }
     $to = po_date(po_get('to')) ?: new DateTime('today');
     $from = po_date(po_get('from')) ?: (clone $to)->modify('-29 day');
     if ($from > $to) {

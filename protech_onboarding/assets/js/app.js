@@ -73,8 +73,18 @@
 
     badge: function (status) {
       var c = { SUCCESS: 'success', PARTIAL: 'warning', FAILED: 'danger', SKIPPED: 'secondary', RUNNING: 'info',
-        ONLINE: 'success', OFFLINE: 'warning', DISCONNECTED: 'danger' }[status] || 'secondary';
+        ONLINE: 'success', OFFLINE: 'warning', DISCONNECTED: 'danger', SIMULATED: 'info' }[status] || 'secondary';
       return '<span class="badge text-bg-' + c + '">' + PO.esc(status) + '</span>';
+    },
+
+    /** Where a reading comes from: LIVE (real sensor), DEFAULT, MANUAL, MAPPED, FALLBACK, UNAVAILABLE, INACTIVE. */
+    sourceBadge: function (source, title) {
+      var c = { LIVE: 'success', DEFAULT: 'secondary', MANUAL: 'primary', MAPPED: 'info', FALLBACK: 'warning', UNAVAILABLE: 'danger', INACTIVE: 'light border' }[source] || 'secondary';
+      return '<span class="badge text-bg-' + c + '"' + (title ? ' title="' + PO.esc(title) + '"' : '') + '>' + PO.esc(source) + '</span>';
+    },
+
+    kindBadge: function (kind) {
+      return kind === 'DUMMY' ? '<span class="badge text-bg-dark">DUMMY</span>' : '<span class="badge text-bg-light border">ACTUAL</span>';
     },
 
     options: function (list, idField, label, selected, empty) {
